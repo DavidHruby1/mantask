@@ -18,6 +18,8 @@ import {
 } from '@lucide/vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import type { AllowedStatus } from '@/interfaces'
+import type { Component } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
 
 const emit = defineEmits<{
     (e: 'toggle-sidebar'): void
@@ -45,13 +47,13 @@ const selectedTeamName = computed<string>(() => {
     )?.name ?? ''
 })
 
-const navItems = [
+const navItems: Array<{ id: number; label: string; icon: Component; to?: RouteLocationRaw }> = [
     { id: 1, label: 'Kanban', icon: LayoutDashboard, to: { name: 'kanban' } },
     { id: 2, label: 'Inbox', icon: Inbox },
     { id: 3, label: 'Scratchpad', icon: NotebookPen },
     { id: 4, label: 'Analytics', icon: ChartLine },
     { id: 5, label: 'Settings', icon: Settings },
-]
+] as const
 
 function onSelectTeam(teamId: number): void {
     if (teamId === selectedTeamId.value) return
@@ -69,6 +71,7 @@ onMounted(async () => {
         authStore.getCurrentUser(),
         teamsStore.getCurrentUserTeams()
     ])
+
     if (user && teams) {
         teamsStore.initializeSelectedTeam(user.id)
     }

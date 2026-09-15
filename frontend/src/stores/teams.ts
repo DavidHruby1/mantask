@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import type { TeamRead } from '@/interfaces'
 
 import { teamsApi } from '@/api/teams'
+import { selectedTeamStorageKey } from '@/utils/storage'
 
 export const useTeamsStore = defineStore('teams', () => {
     const currentUserTeams = ref<TeamRead[]>([])
@@ -17,7 +18,7 @@ export const useTeamsStore = defineStore('teams', () => {
 
         try {
             localStorage.setItem(
-                `mantask.selectedTeamId.${preferenceUserId}`,
+                selectedTeamStorageKey(preferenceUserId),
                 String(teamId),
             )
         } catch (error) {
@@ -51,7 +52,7 @@ export const useTeamsStore = defineStore('teams', () => {
 
         let storedTeamId: number | null = null
         try {
-            const storedValue = localStorage.getItem(`mantask.selectedTeamId.${userId}`)
+            const storedValue = localStorage.getItem(selectedTeamStorageKey(userId))
             if (storedValue !== null) {
                 storedTeamId = Number(storedValue)
             }

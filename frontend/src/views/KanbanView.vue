@@ -15,6 +15,7 @@ import {
     Search
 } from '@lucide/vue'
 import type { TaskRead, AllowedStatus } from '@/interfaces'
+import { SORT_ASCENDING_STORAGE_KEY, SORT_STORAGE_KEY } from '@/utils/storage'
 
 const emit = defineEmits<{
     (e: 'add-task', status: AllowedStatus): void
@@ -57,9 +58,9 @@ const sortOptions: Array<{ value: SortKey; label: string }> = [
 
 // When the component is mounted, try to restore sorting from local storage
 try {
-    const savedSortKey = localStorage.getItem('kanban.sortKey')
+    const savedSortKey = localStorage.getItem(SORT_STORAGE_KEY)
     sortKey.value = sortOptions.find(option => option.value === savedSortKey)?.value ?? 'manual'
-    isSortAscending.value = localStorage.getItem('kanban.isSortAscending') !== 'false'
+    isSortAscending.value = localStorage.getItem(SORT_ASCENDING_STORAGE_KEY) !== 'false'
 } catch (error) {
     console.warn('Could not restore Kanban sorting:', error)
 }
@@ -67,8 +68,8 @@ try {
 // Watches for changes in sortKey and isSortAscending and saves them to local storage on change
 watch([sortKey, isSortAscending], ([key, ascending]) => {
     try {
-        localStorage.setItem('kanban.sortKey', key)
-        localStorage.setItem('kanban.isSortAscending', String(ascending))
+        localStorage.setItem(SORT_STORAGE_KEY, key)
+        localStorage.setItem(SORT_ASCENDING_STORAGE_KEY, String(ascending))
     } catch (error) {
         console.warn('Could not save Kanban sorting:', error)
     }

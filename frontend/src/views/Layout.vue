@@ -6,6 +6,7 @@ import { useTeamsStore } from '@/stores/teams'
 import Sidebar from '@/components/Sidebar.vue'
 import AddTaskModal from '@/components/modals/AddTaskModal.vue'
 import type { AllowedStatus } from '@/interfaces'
+import { SIDEBAR_COLLAPSED_STORAGE_KEY } from '@/utils/storage'
 
 // Matches the expanded width clamp(10rem, 16vw, 16rem): 10rem / 0.16 = 62.5rem.
 const sidebarBreakpoint = window.matchMedia('(min-width: 62.5rem)')
@@ -18,6 +19,12 @@ const addTaskTeamId = ref<number | null>(null)
 const isAddTaskModalOpen = computed(() => addTaskTeamId.value !== null)
 const teamsStore = useTeamsStore()
 const { selectedTeamId } = storeToRefs(teamsStore)
+
+try {
+    isUserCollapsed.value = localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === 'true'
+} catch (error) {
+    console.warn('Could not restore sidebar state:', error)
+}
 
 function onAddTask(status: AllowedStatus | null): void {
     if (selectedTeamId.value === null) return
@@ -42,6 +49,11 @@ function updateSidebarState(event: MediaQueryListEvent) {
 function toggleSidebar() {
     if (canExpandSidebar.value) {
         isUserCollapsed.value = !isUserCollapsed.value
+        try {
+            localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, String(isUserCollapsed.value))
+        } catch (error) {
+            console.warn('Could not save sidebar state:', error)
+        }
     }
 }
 
@@ -73,7 +85,7 @@ onBeforeUnmount(() => {
             v-if="isAddTaskModalOpen"
             :addTaskStatus="addTaskStatus"
             :teamId="addTaskTeamId!"
-            @close-modal="onCloseAddTaskModal"
+            @close-add-task-modal="onCloseAddTaskModal"
         />
     </div>
 </template>

@@ -17,7 +17,7 @@ type Props = {
 const props = defineProps<Props>()
 
 const emit = defineEmits<{
-    (e: 'close-modal'): void
+    (e: 'close-add-task-modal'): void
 }>()
 
 const title = ref<string>('')
@@ -44,7 +44,7 @@ async function onCreateTask() {
         should_review: false
     }
 
-    emit('close-modal')
+    emit('close-add-task-modal')
     const createdTask = await taskStore.createTask(payload)
 
     if (!createdTask) {
@@ -62,13 +62,20 @@ async function onCreateTask() {
 <template>
     <div
         role="overlay"
-        class="fixed inset-0 z-100 grid place-items-center backdrop-blur-xs"
+        class="
+            fixed inset-0 z-50 grid place-items-center
+            backdrop-blur-xs bg-black/40 shadow-lg
+        "
+        @click.self="$emit('close-add-task-modal')"
     >
         <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="add-task-title"
-            class="h-105 w-120 bg-surface-raised border border-border-raised p-2 rounded-lg"
+            class="
+                h-105 w-120 bg-surface-modal border border-border-modal
+                shadow-lg p-2 rounded-lg
+            "
         >
             <form
                 class="flex h-full flex-col"
@@ -114,7 +121,7 @@ async function onCreateTask() {
                 <div class="mt-auto">
                     <button
                         type="button"
-                        @click="emit('close-modal')"
+                        @click="emit('close-add-task-modal')"
                     >
                         Cancel
                     </button>
