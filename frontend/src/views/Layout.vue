@@ -67,7 +67,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="flex w-full h-dvh p-2">
+    <div class="flex w-full h-dvh gap-1 p-3">
         <Sidebar
             :collapsed="isSidebarCollapsed"
             :canExpand="canExpandSidebar"
