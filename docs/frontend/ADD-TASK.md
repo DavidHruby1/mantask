@@ -207,96 +207,52 @@ Po smazani prilohy se po `nextTick` fokusuje pocet, po smazani posledni papercli
 
 ## PSEUDO-CODE
 
-```typescript
-props = { teamId, addTaskStatus } // status prop je v tomto prototypu nepouzity
-emit = closeAddTaskModal
-teamName = computed(findTeam(teamId)?.name ?? '')
+Struktura rozhrani po blocich, ne doslovny Vue template. Odsazeni vyjadruje
+vnoreni; konkretni rozmery a styly jsou v tabulkach vyse.
 
-state = {
-  title: '', description: '', status: null, priority: null, effort: null,
-  assignee: null, reviewer: null, dueDate: '', reviewDate: '',
-  selectedLayers: [], attachments: [], attachmentsOpen: false,
-  editorTab: 'write', editorExpanded: false, prototypeNotice: false
-}
-refs = { dialog, form, titleInput, descriptionInput, dueDateInput,
-         reviewDateInput, attachmentInput, attachmentButton, attachmentCount }
+```text
+MODAL nad ztmavenym pozadim
+  FORMULAR
+    HLAVNI CAST (skryta pri rozbalenem editoru)
+      HLAVICKA
+        Nazev tymu > New task
+        Zavrit modal
 
-onMounted(() => dialog.showModal())
-onDialogCancel(event) { event.preventDefault(); emit(closeAddTaskModal) }
-onDialogClick(event) { if (event.target === dialog) emit(closeAddTaskModal) }
-onCloseButton() { emit(closeAddTaskModal) }
-onCtrlOrCmdEnter(event) { event.preventDefault(); form.requestSubmit() }
+      NAZEV TASKU
+        Velke textove pole s podtrzenim
 
-peopleText = bothPeople ? assignee + ' · ' + reviewer
-                       : assignee ?? reviewer ?? 'Assignee | Reviewer'
-datesText = bothDates ? dueDate + ' · ' + reviewDate
-                     : dueDate || reviewDate || 'Due date | Review date'
-activeLayers = layerOptions.filter(layer => selectedLayers.includes(layer.name))
+      ZAKLADNI VLASTNOSTI
+        Vyber priority
+        Vyber statusu
+        Vyber effortu
 
-selectLayer(name) {
-  selectedLayers = includes(name) ? without(name) : [...selectedLayers, name]
-}
+      LAYERS
+        Stitek sekce
+        Vybrane vrstvy jako odebiratelne pilulky
+        Pridani vrstev pres vicevyberove menu
 
-async formatDescription(tool) {
-  start = textarea?.selectionStart ?? description.length
-  end = textarea?.selectionEnd ?? start
-  selected = description.slice(start, end) || tool.placeholder
-  description = description.slice(0, start) + tool.before + selected
-                + tool.after + description.slice(end)
-  await nextTick()
-  textarea.focus()
-  textarea.setSelectionRange(start + tool.before.length,
-                            start + tool.before.length + selected.length)
-}
+      LIDE A TERMINY (vedle sebe, na mobilu pod sebou)
+        Spolecne menu pro assignee a reviewera
+        Spolecne menu pro due date a review date
 
-resetForm() {
-  clear title, description, dates, people, status, priority, effort
-  selectedLayers = []; attachments = []
-  attachmentsOpen = false; prototypeNotice = false; fileInput.value = ''
-  titleInput.focus()
-  // editorTab a editorExpanded se NERESETUJI
-}
+    EDITOR POPISU
+      LISTA NASTROJU
+        Prepinani Write / Preview
+        Formatovani textu
+        Rozbaleni / sbaleni editoru
+      OBSAH
+        Textove pole NEBO prosty textovy nahled
 
-async submit(event) {
-  event.preventDefault() // form ma novalidate
-  if (!title.trim()) {
-    editorExpanded = false
-    await nextTick()
-    titleInput.focus()
-    return
-  }
-  prototypeNotice = true
-  // Jen hlaska "Design preview only. Nothing was saved or uploaded."
-  // Zadny request, zavreni, reset ani emit payloadu.
-}
-```
+    INFORMACE O PROTOTYPU (po potvrzeni formulare)
 
-```html
-<dialog ref="dialog" aria-labelledby="add-task-title">
-  <form novalidate @submit.prevent="submit" @click="attachmentsOpen = false">
-    <div v-show="!editorExpanded" class="p-3">
-      <header><!-- teamName > New task; close button --></header>
-      <input v-model="title" required maxlength="255" autocomplete="off" />
-      <div class="flex flex-wrap gap-3"><!-- Priority, Status, Effort --></div>
-      <div><!-- Layers label, selected pills, persistent multiselect + --></div>
-      <div class="people-dates grid grid-cols-1 sm:grid-cols-2">
-        <!-- persistent people dropdown; persistent dates dropdown -->
-      </div>
-    </div>
-    <section :class="{ 'flex-1': editorExpanded }">
-      <div class="editor" :class="{ 'flex-1': editorExpanded }">
-        <div class="toolbar"><!-- Write/Preview, format tools, expand --></div>
-        <textarea v-show="editorTab === 'write'" v-model="description" />
-        <div v-if="editorTab === 'preview'">
-          <p class="whitespace-pre-wrap">{{ description || 'Nothing to preview yet.' }}</p>
-          <p>Plain-text preview in this design prototype.</p>
-        </div>
-      </div>
-    </section>
-    <p v-if="prototypeNotice" role="status">Design preview only. Nothing was saved or uploaded.</p>
-    <footer><!-- hidden file input; attachment picker/list; Reset; Add task --></footer>
-  </form>
-</dialog>
+    PATICKA
+      PRILOHY
+        Vyber souboru
+        Pocet priloh
+        Vysouvaci seznam s moznosti odebrani
+      AKCE
+        Reset
+        Add task
 ```
 
 Toolbar je seznam dat, ne editorova knihovna:
