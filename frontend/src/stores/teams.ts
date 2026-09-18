@@ -3,22 +3,21 @@ import { defineStore } from 'pinia'
 import type { TeamRead } from '@/interfaces'
 
 import { teamsApi } from '@/api/teams'
-import { selectedTeamStorageKey } from '@/utils/storage'
+import { SELECTED_TEAM_ID } from '@/utils/storage'
 
 export const useTeamsStore = defineStore('teams', () => {
     const currentUserTeams = ref<TeamRead[]>([])
     const selectedTeamId = ref<number | null>(null)
-    let preferenceUserId: number | null = null
     let activeRequestController: AbortController | null = null
 
     function selectTeam(teamId: number | null): void {
         selectedTeamId.value = teamId
 
-        if (preferenceUserId === null || teamId === null) return
+        if (teamId === null) return
 
         try {
             localStorage.setItem(
-                selectedTeamStorageKey(preferenceUserId),
+                SELECTED_TEAM_ID,
                 String(teamId),
             )
         } catch (error) {
@@ -39,7 +38,12 @@ export const useTeamsStore = defineStore('teams', () => {
             return teams
         } catch (error) {
             if (controller.signal.aborted) return
-            throw error
+
+            console.error(
+                'Failed to load current user teams:',
+                error instanceof Error ? error.message : 'Unknown error',
+            )
+            return
         } finally {
             if (activeRequestController === controller) {
                 activeRequestController = null
@@ -47,12 +51,10 @@ export const useTeamsStore = defineStore('teams', () => {
         }
     }
 
-    function initializeSelectedTeam(userId: number): void {
-        preferenceUserId = userId
-
+    function initializeSelectedTeam(): void {
         let storedTeamId: number | null = null
         try {
-            const storedValue = localStorage.getItem(selectedTeamStorageKey(userId))
+            const storedValue = localStorage.getItem(SELECTED_TEAM_ID)
             if (storedValue !== null) {
                 storedTeamId = Number(storedValue)
             }
@@ -72,7 +74,6 @@ export const useTeamsStore = defineStore('teams', () => {
         activeRequestController = null
         currentUserTeams.value = []
         selectedTeamId.value = null
-        preferenceUserId = null
     }
 
     return {

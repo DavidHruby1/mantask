@@ -51,10 +51,6 @@ async function onCreateTask() {
         console.error('Unable to create task. Please try again.')
         return
     }
-
-    if (selectedTeamId.value === payload.team_id) {
-        await taskStore.getTasks(payload.team_id)
-    }
 }
 
 </script>

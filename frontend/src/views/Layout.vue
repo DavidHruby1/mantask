@@ -3,22 +3,26 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterView } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useTeamsStore } from '@/stores/teams'
+import { useAuthStore } from '@/stores/auth'
 import Sidebar from '@/components/Sidebar.vue'
 import AddTaskModal from '@/components/modals/AddTaskModal.vue'
 import type { AllowedStatus } from '@/interfaces'
 import { SIDEBAR_COLLAPSED_STORAGE_KEY } from '@/utils/storage'
 
+const authStore = useAuthStore()
+const teamsStore = useTeamsStore()
+const { selectedTeamId } = storeToRefs(teamsStore)
+
 // Matches the expanded width clamp(10rem, 16vw, 16rem): 10rem / 0.16 = 62.5rem.
 const sidebarBreakpoint = window.matchMedia('(min-width: 62.5rem)')
 const canExpandSidebar = ref<boolean>(sidebarBreakpoint.matches)
 const isUserCollapsed = ref<boolean>(false)
-const isSidebarCollapsed = computed<boolean>(() => !canExpandSidebar.value || isUserCollapsed.value)
-
 const addTaskStatus = ref<AllowedStatus | null>(null)
 const addTaskTeamId = ref<number | null>(null)
+const teamSelectorDisabled = ref<boolean>(true)
+
 const isAddTaskModalOpen = computed(() => addTaskTeamId.value !== null)
-const teamsStore = useTeamsStore()
-const { selectedTeamId } = storeToRefs(teamsStore)
+const isSidebarCollapsed = computed<boolean>(() => !canExpandSidebar.value || isUserCollapsed.value)
 
 try {
     isUserCollapsed.value = localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === 'true'
@@ -57,8 +61,18 @@ function toggleSidebar() {
     }
 }
 
-onMounted(() => {
+onMounted(async () => {
     sidebarBreakpoint.addEventListener('change', updateSidebarState)
+
+    const [user, teams] = await Promise.all([
+        authStore.getCurrentUser(),
+        teamsStore.getCurrentUserTeams()
+    ])
+
+    if (user && teams) {
+        teamsStore.initializeSelectedTeam()
+        teamSelectorDisabled.value = false
+    }
 })
 
 onBeforeUnmount(() => {
@@ -71,8 +85,9 @@ onBeforeUnmount(() => {
         <Sidebar
             :collapsed="isSidebarCollapsed"
             :canExpand="canExpandSidebar"
-            class="shrink-0 transition-[width] duration-200"
+            :teamSelectorDisabled="teamSelectorDisabled"
             :class="isSidebarCollapsed ? 'w-12' : 'w-[clamp(10rem,16vw,16rem)]'"
+            class="shrink-0 transition-[width] duration-200"
             @toggle-sidebar="toggleSidebar"
             @add-task="onAddTask"
         />

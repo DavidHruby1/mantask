@@ -72,6 +72,7 @@ export const tasksStore = defineStore('tasks', () => {
             const createdTask: TaskRead = await tasksApi.createTask(payload)
             if (teamsStore.selectedTeamId === payload.team_id) {
                 tasks.value.push(createdTask)
+                await getTasks(teamsStore.selectedTeamId)
             }
             return createdTask
         } catch (error) {
@@ -88,9 +89,14 @@ export const tasksStore = defineStore('tasks', () => {
     ): Promise<TaskRead | undefined> {
         try {
             const updatedTask: TaskRead = await tasksApi.updateTask(id, payload)
-            tasks.value = tasks.value.map((task) => {
-                return task.id === id ? updatedTask : task
-            })
+
+            if (teamsStore.selectedTeamId === updatedTask.team_id) {
+                tasks.value = tasks.value.map((task) => {
+                    return task.id === id ? updatedTask : task
+                })
+                await getTasks(teamsStore.selectedTeamId)
+            }
+
             return updatedTask
         } catch (error) {
             console.error(
@@ -101,10 +107,14 @@ export const tasksStore = defineStore('tasks', () => {
         }
     }
 
-    async function deleteTask(id: number): Promise<void> {
+    async function deleteTask(id: number, teamId: number): Promise<void> {
         try {
             await tasksApi.deleteTask(id)
-            tasks.value = tasks.value.filter(task => task.id !== id)
+
+            if (teamsStore.selectedTeamId === teamId) {
+                tasks.value = tasks.value.filter(task => task.id !== id)
+                await getTasks(teamsStore.selectedTeamId)
+            }
         } catch (error) {
             console.error(
                 'Deleting task failed:',

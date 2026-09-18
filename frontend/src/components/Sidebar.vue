@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useAuthStore } from '@/stores/auth'
@@ -21,14 +21,16 @@ import type { AllowedStatus } from '@/interfaces'
 import type { Component } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 
+type Props = {
+    collapsed: boolean
+    canExpand: boolean
+    teamSelectorDisabled: boolean
+}
+const props = defineProps<Props>()
+
 const emit = defineEmits<{
     (e: 'toggle-sidebar'): void
     (e: 'add-task', status: AllowedStatus | null): void
-}>()
-
-defineProps<{
-    collapsed: boolean
-    canExpand: boolean
 }>()
 
 const authStore = useAuthStore()
@@ -38,6 +40,7 @@ const { currentUserTeams, selectedTeamId } = storeToRefs(teamsStore)
 const router = useRouter()
 
 const selectedNavItem = ref<number>(1)
+
 const activeTeams = computed(() => {
     return currentUserTeams.value.filter((team) => team.is_active)
 })
@@ -65,17 +68,6 @@ async function logout() {
         await router.push({ name: 'login' })
     }
 }
-
-onMounted(async () => {
-    const [user, teams] = await Promise.all([
-        authStore.getCurrentUser(),
-        teamsStore.getCurrentUserTeams()
-    ])
-
-    if (user && teams) {
-        teamsStore.initializeSelectedTeam(user.id)
-    }
-})
 
 </script>
 
@@ -121,10 +113,11 @@ onMounted(async () => {
             :text="selectedTeamName"
             :icon-only="collapsed"
             :hide-chevron="collapsed"
-            text-color="var(--color-text-primary)"
             :icon="Users"
             :icon-size="24"
             :icon-stroke-width="1.5"
+            :disabled="props.teamSelectorDisabled"
+            text-color="var(--color-text-primary)"
             icon-color="var(--color-text-primary)"
             class="
                 w-full mt-2 rounded-lg py-1.5 px-2 text-text-primary
