@@ -39,11 +39,13 @@ router.beforeEach(async (target) => {
     const auth = useAuthStore()
     await auth.loadStatus()
 
-    if (!auth.bootstrapped) {
+    if (auth.bootstrapped === null || auth.authenticated === null) return false
+
+    if (auth.bootstrapped === false) {
         return target.name === 'bootstrap' ? true : { name: 'bootstrap' }
     }
 
-    if (!auth.authenticated) {
+    if (auth.authenticated === false) {
         return target.name === 'login' ? true : { name: 'login' }
     }
 

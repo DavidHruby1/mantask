@@ -22,7 +22,6 @@ export interface LoginInput {
 
 export interface LoginResult {
     authenticated: boolean
-    session_token: string | null
 }
 
 export interface FormErrors {

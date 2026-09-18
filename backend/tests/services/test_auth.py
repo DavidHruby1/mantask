@@ -160,6 +160,7 @@ def test_get_valid_session_by_token_renews_valid_session(monkeypatch):
     datetime_mock = Mock(wraps=datetime)
     datetime_mock.now.return_value = now
     session = SimpleNamespace(
+        user=SimpleNamespace(is_active=True),
         revoked_at=None,
         expires_at=now + timedelta(days=1),
     )
@@ -193,6 +194,7 @@ def test_get_valid_session_by_token_does_not_renew_recent_session(monkeypatch):
     datetime_mock.now.return_value = now
     expires_at = now + timedelta(days=auth_service.settings.SESSION_EXPIRE_DAYS)
     session = SimpleNamespace(
+        user=SimpleNamespace(is_active=True),
         revoked_at=None,
         expires_at=expires_at,
     )
@@ -217,15 +219,22 @@ def test_get_valid_session_by_token_does_not_renew_recent_session(monkeypatch):
     [
         None,
         SimpleNamespace(
+            user=SimpleNamespace(is_active=True),
             revoked_at=datetime(2026, 7, 25, 9, 30, tzinfo=timezone.utc),
             expires_at=datetime(2026, 7, 26, 10, 30, tzinfo=timezone.utc),
         ),
         SimpleNamespace(
+            user=SimpleNamespace(is_active=True),
             revoked_at=None,
             expires_at=datetime(2026, 7, 25, 10, 30, tzinfo=timezone.utc),
         ),
+        SimpleNamespace(
+            user=SimpleNamespace(is_active=False),
+            revoked_at=None,
+            expires_at=datetime(2026, 7, 26, 10, 30, tzinfo=timezone.utc),
+        ),
     ],
-    ids=["missing", "revoked", "expired"],
+    ids=["missing", "revoked", "expired", "inactive-user"],
 )
 def test_get_valid_session_by_token_rejects_invalid_session(
     monkeypatch,

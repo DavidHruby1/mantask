@@ -139,7 +139,7 @@ def test_get_all_tasks_rejects_invalid_assignee(monkeypatch):
         )
 
 
-def test_create_task_assigns_first_backlog_task_to_creator(monkeypatch):
+def test_create_task_keeps_first_backlog_task_unassigned(monkeypatch):
     db = Mock(spec=Session)
     payload = TaskCreate(team_id=20, title="First task", should_review=False)
     task = SimpleNamespace(id=1)
@@ -188,7 +188,7 @@ def test_create_task_assigns_first_backlog_task_to_creator(monkeypatch):
         db,
         20,
         40,
-        payload.model_copy(update={"assignee_member_id": 40}),
+        payload,
         tasks_service.TASK_POSITION_GAP,
         None,
     )
@@ -396,7 +396,7 @@ def test_create_in_progress_task_sets_start_time(monkeypatch):
         db,
         20,
         40,
-        payload.model_copy(update={"assignee_member_id": 40}),
+        payload,
         tasks_service.TASK_POSITION_GAP,
         now,
     )
@@ -1030,7 +1030,7 @@ def test_SVC_007_move_task_rejects_review_for_non_reviewable_task(monkeypatch):
     update_task.assert_not_called()
 
 
-def test_SVC_008_move_task_returns_refreshed_task_for_self_anchor(monkeypatch):
+def test_SVC_008_move_task_rejects_status_change_with_self_anchor(monkeypatch):
     db = Mock(spec=Session)
     task = _task_for_move(
         TaskStatus.BACKLOG,
@@ -1056,11 +1056,15 @@ def test_SVC_008_move_task_returns_refreshed_task_for_self_anchor(monkeypatch):
     monkeypatch.setattr(tasks_service, "update_task_repository", update_task)
     monkeypatch.setattr(tasks_service, "rebalance_task_column", rebalance)
 
-    result = TaskService().move_task(
-        db,
-        task,
-        TaskMove(target_status=TaskStatus.DONE, anchor_task_id=1),
-    )
+    with pytest.raises(
+        InvalidTaskError,
+        match="A self-anchor cannot change task status",
+    ):
+        TaskService().move_task(
+            db,
+            task,
+            TaskMove(target_status=TaskStatus.DONE, anchor_task_id=1),
+        )
 
     assert ordered_calls.mock_calls == [call.lock(db, 20), call.refresh(task)]
     get_neighbors.assert_not_called()
@@ -1069,6 +1073,21 @@ def test_SVC_008_move_task_returns_refreshed_task_for_self_anchor(monkeypatch):
     count_tasks.assert_not_called()
     update_task.assert_not_called()
     rebalance.assert_not_called()
+
+
+def test_SVC_008_move_task_returns_refreshed_task_for_same_status_self_anchor(
+    monkeypatch,
+):
+    db = Mock(spec=Session)
+    task = _task_for_move(TaskStatus.BACKLOG)
+    monkeypatch.setattr(tasks_service, "lock_task_positions", Mock())
+
+    result = TaskService().move_task(
+        db,
+        task,
+        TaskMove(target_status=TaskStatus.BACKLOG, anchor_task_id=task.id),
+    )
+
     assert result is task
 
 

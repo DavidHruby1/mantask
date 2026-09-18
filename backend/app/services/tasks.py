@@ -75,11 +75,7 @@ class TaskService:
             raise TeamMembershipError()
         creator_member_id = creator_member.id
 
-        if payload.assignee_member_id is None:
-            payload = payload.model_copy(
-                update={"assignee_member_id": creator_member_id}
-            )
-        else:
+        if payload.assignee_member_id is not None:
             assignee_member = get_team_member_by_id(db, team_id, payload.assignee_member_id)
             if assignee_member is None:
                 raise TeamMembershipError("Invalid assignee")
@@ -332,9 +328,9 @@ class TaskService:
         lock_task_positions(db, task.team_id)
         db.refresh(task)
 
-        # Anchoring a task to itself describes no change, so return before validating
-        # transitions or capacity; retries of an already-applied request remain harmless.
         if payload.anchor_task_id == task.id:
+            if payload.target_status != task.status:
+                raise InvalidTaskError("A self-anchor cannot change task status")
             return task
 
         self._validate_move(db, task, payload.target_status)

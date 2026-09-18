@@ -5,6 +5,7 @@ from backend.app.api.dependencies import (
     SessionTokenDep,
     DbSessionDep,
     CurrentSessionDep,
+    set_session_cookie,
 )
 from backend.app.core.config import settings
 from backend.app.error import ApiInternalServerError
@@ -33,20 +34,9 @@ def login(
         db.rollback()
         raise ApiInternalServerError("Unable to complete the request right now. Please try again.")
 
-    response.set_cookie(
-        key=settings.SESSION_COOKIE_NAME,
-        value=session_token,
-        httponly=True,
-        secure=not settings.DEBUG,
-        samesite="lax",
-        max_age=60 * 60 * 24 * settings.SESSION_EXPIRE_DAYS,
-        path="/",
-    )
+    set_session_cookie(response, session_token)
 
-    return LoginResult(
-        authenticated=True,
-        session_token=session_token,
-    )
+    return LoginResult(authenticated=True)
 
 
 @router.get("/me", response_model=LoginResult)

@@ -132,10 +132,6 @@ class TaskMove(BaseModel):
     anchor_task_id: int | None = None
 
 
-class TaskDelete(BaseModel):
-    id: int
-
-
 class TaskRead(BaseModel):
     """Expose persisted task state while matching the database's positive-position contract."""
 

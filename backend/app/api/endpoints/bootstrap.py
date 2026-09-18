@@ -4,7 +4,7 @@ from fastapi import APIRouter, Response
 
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
-from backend.app.api.dependencies import DbSessionDep
+from backend.app.api.dependencies import DbSessionDep, set_session_cookie
 from backend.app.error import (
     AppAlreadyBootstrappedError,
     ApiConflictError,
@@ -52,14 +52,6 @@ def bootstrap_setup(
         db.rollback()
         raise ApiInternalServerError("Unable to complete the request right now. Please try again")
 
-    response.set_cookie(
-        key=settings.SESSION_COOKIE_NAME,
-        value=session_token,
-        httponly=True,
-        secure=not settings.DEBUG,
-        samesite="lax",
-        max_age=60 * 60 * 24 * settings.SESSION_EXPIRE_DAYS,
-        path="/",
-    )
+    set_session_cookie(response, session_token)
 
     return BootstrapResult(bootstrapped=True)
