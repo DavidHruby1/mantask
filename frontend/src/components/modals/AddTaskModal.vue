@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { TaskStatus } from '@/interfaces'
+import { ref, computed } from 'vue'
 import { tasksStore } from '@/stores/tasks'
 import { useTeamsStore } from '@/stores/teams'
-import { storeToRefs } from 'pinia'
+import Button from '@/components/ui/Button.vue'
+import { X } from '@lucide/vue'
+import { TaskStatus, TaskPriority, TaskEffort } from '@/interfaces'
 import type { AllowedStatus, TaskCreate } from '@/interfaces'
 
 const taskStore = tasksStore()
 const teamsStore = useTeamsStore()
-const { selectedTeamId } = storeToRefs(teamsStore)
 
 type Props = {
     addTaskStatus: AllowedStatus | null
@@ -20,9 +20,26 @@ const emit = defineEmits<{
     (e: 'close-add-task-modal'): void
 }>()
 
-const title = ref<string>('')
-const status = ref<AllowedStatus>(props.addTaskStatus ?? TaskStatus.BACKLOG)
+type FormState = {
+    title: string
+    status: AllowedStatus
+    priority: TaskPriority | null
+    effort: TaskEffort | null
+    layers: string[]
+    assigneeId: number | null
+    reviewerId: number | null
+    dueDate: string | null
+    reviewDate: string | null
+    description: string
+}
+
+const form = ref<FormState>(createInitialForm())
 const isSubmitting = ref<boolean>(false)
+
+const selectedTeam = computed(() => {
+    return teamsStore.currentUserTeams.find((team) => team.id === props.teamId)!.name
+})
+
 const statusOptions: Array<{ value: AllowedStatus; label: string }> = [
     { value: TaskStatus.BACKLOG, label: 'Backlog' },
     { value: TaskStatus.TODO, label: 'To do' },
@@ -34,18 +51,23 @@ function getStatusLabel(status: AllowedStatus): string {
 }
 
 async function onCreateTask() {
+    // function to validate form
+
     if (isSubmitting.value) return
 
     isSubmitting.value = true
     const payload: TaskCreate = {
         team_id: props.teamId,
-        title: title.value.trim(),
-        status: status.value,
-        should_review: false
+        title: form.value.title.trim(),
+        status: form.value.status,
+        priority: form.value.priority,
+        effort: form.value.effort,
+        should_review: false,
     }
 
     emit('close-add-task-modal')
     const createdTask = await taskStore.createTask(payload)
+    isSubmitting.value = false
 
     if (!createdTask) {
         console.error('Unable to create task. Please try again.')
@@ -53,81 +75,93 @@ async function onCreateTask() {
     }
 }
 
+function createInitialForm(): FormState {
+    return {
+        title: '',
+        status: props.addTaskStatus ?? TaskStatus.BACKLOG,
+        priority: null,
+        effort: null,
+        layers: [],
+        assigneeId: null,
+        reviewerId: null,
+        dueDate: null,
+        reviewDate: null,
+        description: '',
+    }
+}
+
+function resetForm() {
+    form.value = createInitialForm()
+    isSubmitting.value = false
+}
+
+/**
+TODO:
+- [ ] Continue making the form -> create the first section
+    -> Make all the DropdownMenus
+    -> Make it functional and stylish, have colors and labels inside the dropdowns
+- [ ] Make form validation function
+- [ ] Download markdown editor library and create description section
+    -> Make it right away with expand animation
+- [ ] Create backend endpoint to get member_id, because I wanna send assignee and reviewer directly with their member ids
+- [ ] Remove should_review entirely - decide if review or not based on if reviewer empty or not
+    -> Also will need to change rules in services I think
+  */
 </script>
 
 <template>
     <div
         role="overlay"
-        class="
-            fixed inset-0 z-50 grid place-items-center
-            backdrop-blur-xs bg-black/40 shadow-lg
-        "
+        class="fixed inset-0 z-50 grid place-items-center backdrop-blur-xs bg-black/40 shadow-lg"
         @click.self="$emit('close-add-task-modal')"
     >
         <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="add-task-title"
-            class="
-                h-105 w-120 bg-surface-modal border border-border-modal
-                shadow-lg p-2 rounded-lg
-            "
+            class="h-140 w-180 bg-surface-modal border border-border-modal shadow-lg p-2 rounded-lg"
         >
-            <form
-                class="flex h-full flex-col"
-                @submit.prevent="onCreateTask"
-            >
-                <div>
-                    <h2 id="add-task-title">Add task</h2>
-                </div>
-
-                <div>
-                    <div>
-                        <label for="task-title">Title</label>
-                        <input
-                            id="task-title"
-                            v-model="title"
-                            type="text"
-                            name="title"
-                            required
-                            maxlength="255"
+            <form class="flex h-full flex-col" @submit.prevent="onCreateTask">
+                <header class="flex items-center justify-between text-foreground-primary">
+                    <span class="-mt-1 text-md font-semibold">{{ selectedTeam }}</span>
+                    <h2 class="-mt-1">&nbsp;> New task</h2>
+                    <button type="button" class="ml-auto">
+                        <X
+                            :size="24"
+                            :stroke-width="1.5"
+                            color="var(--color-foreground-primary)"
+                            class="shrink-0 cursor-pointer"
+                            @click="$emit('close-add-task-modal')"
                         />
-                    </div>
-
-                    <div>
-                        <label for="task-status">Status</label>
-                        <select
-                            v-if="props.addTaskStatus === null"
-                            id="task-status"
-                            v-model="status"
-                            name="status"
-                        >
-                            <option
-                                v-for="option in statusOptions"
-                                :key="option.value"
-                                :value="option.value"
-                            >
-                                {{ option.label }}
-                            </option>
-                        </select>
-                        <span v-else>{{ getStatusLabel(props.addTaskStatus) }}</span>
-                    </div>
-                </div>
-
-                <div class="mt-auto">
-                    <button
-                        type="button"
-                        @click="emit('close-add-task-modal')"
-                    >
-                        Cancel
                     </button>
-                    <button
+                </header>
+
+                <section aria-label="Task details">
+
+                </section>
+
+                <section aria-label="Description editor">
+
+                </section>
+
+                <footer class="flex justify-end gap-2 mt-auto text-foreground-primary">
+                    <Button
+                        type="button"
+                        variant="transparent"
+                        class="w-auto"
+                        @click="resetForm"
+                    >
+                        Reset
+                    </Button>
+                    <Button
                         type="submit"
+                        variant="glass"
+                        class="w-auto rounded-lg"
                         :disabled="isSubmitting"
                     >
-                        Create task
-                    </button>
-                </div>
+                        + Add task
+                    </Button>
+                </footer>
             </form>
         </div>
     </div>

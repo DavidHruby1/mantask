@@ -173,6 +173,15 @@ def test_task_create_requires_team_id():
         TaskCreate(title="Missing team", should_review=False)
 
 
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("priority", "none"), ("effort", 0)],
+)
+def test_task_create_rejects_none_enum_values(field, value):
+    with pytest.raises(ValidationError):
+        TaskCreate(team_id=20, title="Task", should_review=False, **{field: value})
+
+
 def test_task_query_requires_team_id():
     with pytest.raises(ValidationError):
         TaskQuery()

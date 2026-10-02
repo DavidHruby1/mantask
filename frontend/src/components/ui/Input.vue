@@ -25,13 +25,13 @@ const props = withDefaults(defineProps<InputProps>(), {
 const inputModel = defineModel<string>()
 
 const inputVariants = cva(
-    `w-full bg-surface-field text-text-secondary
+    `w-full bg-surface-field text-foreground-secondary
     font-normal outline-none
     border-1 border-border-default rounded-lg
-    placeholder:text-text-placeholder placeholder:font-normal
+    placeholder:text-foreground-placeholder placeholder:font-normal
     disabled:pointer-events-none disabled:opacity-50
     focus-visible:bg-surface-field-focus focus-visible:border-border-focus
-    focus-visible:placeholder:text-text-placeholder-focus
+    focus-visible:placeholder:text-foreground-placeholder-focus
     transition-[border-color,background] duration-100 ease-in-out
     `,
     {
@@ -116,8 +116,8 @@ const togglePasswordVisibility = () => {
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus {
-    -webkit-text-fill-color: var(--color-text-secondary);
-    caret-color: var(--color-text-secondary);
+    -webkit-text-fill-color: var(--color-foreground-secondary);
+    caret-color: var(--color-foreground-secondary);
     box-shadow: 0 0 0 1000px var(--color-surface-field) inset;
     transition: background-color 9999s ease-out;
 }

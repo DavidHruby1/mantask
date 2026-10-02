@@ -77,7 +77,7 @@ async function logout() {
             class="flex items-center gap-3 mt-2 mb-4 px-1.5"
         >
             <div
-                class="w-7 h-7 shrink-0 rounded-sm bg-text-primary"
+                class="w-7 h-7 shrink-0 rounded-sm bg-foreground-primary"
                 aria-hidden="true"
             ></div>
             <div
@@ -85,7 +85,7 @@ async function logout() {
                 :class="collapsed ? 'opacity-0' : 'opacity-100'"
             >
                 <span
-                    class="font-medium text-text-primary"
+                    class="font-medium text-foreground-primary"
                 >
                     {{ currentUser?.username ?? '' }}
                 </span>
@@ -103,7 +103,7 @@ async function logout() {
                 :is="collapsed ? PanelLeftOpen : PanelLeftClose"
                 :size="24"
                 :stroke-width="1.5"
-                color="var(--color-text-primary)"
+                color="var(--color-foreground-primary)"
                 class="shrink-0"
                 aria-hidden="true"
             />
@@ -117,10 +117,10 @@ async function logout() {
             :icon-size="24"
             :icon-stroke-width="1.5"
             :disabled="props.teamSelectorDisabled"
-            text-color="var(--color-text-primary)"
-            icon-color="var(--color-text-primary)"
+            text-color="var(--color-foreground-primary)"
+            icon-color="var(--color-foreground-primary)"
             class="
-                w-full mt-2 rounded-lg py-1.5 px-2 text-text-primary
+                w-full mt-2 rounded-lg py-1.5 px-2 text-foreground-primary
                 hover:bg-sidebar-highlight focus-visible:bg-sidebar-highlight
             "
             open-class="bg-sidebar-highlight"
@@ -132,7 +132,7 @@ async function logout() {
             >
                 {{ team.name }}
             </li>
-            <li v-if="activeTeams.length === 0" class="text-text-primary/60">
+            <li v-if="activeTeams.length === 0" class="text-foreground-primary/60">
                 No teams yet.
             </li>
         </DropdownMenu>
@@ -150,11 +150,11 @@ async function logout() {
                 <CirclePlus
                     :size="24"
                     :stroke-width="1.5"
-                    color="var(--color-text-primary)"
+                    color="var(--color-foreground-primary)"
                     class="shrink-0"
                 />
                 <span
-                    class="text-text-primary whitespace-nowrap transition-opacity duration-200"
+                    class="text-foreground-primary whitespace-nowrap transition-opacity duration-200"
                     :class="collapsed ? 'opacity-0' : 'opacity-100'"
                 >Add task</span>
             </button>
@@ -168,7 +168,7 @@ async function logout() {
                 :aria-label="item.label"
                 class="
                     w-full flex items-center gap-3 rounded-lg py-1.5 px-2 overflow-hidden
-                    text-text-primary hover:bg-sidebar-highlight focus-visible:bg-sidebar-highlight
+                    text-foreground-primary hover:bg-sidebar-highlight focus-visible:bg-sidebar-highlight
                 "
                 :class="{
                     'bg-sidebar-highlight': selectedNavItem === item.id,
@@ -200,11 +200,11 @@ async function logout() {
                 <Power
                     :size="24"
                     :stroke-width="1.5"
-                    color="var(--color-text-primary)"
+                    color="var(--color-foreground-primary)"
                     class="shrink-0"
                 />
                 <span
-                    class="text-text-primary whitespace-nowrap transition-opacity duration-200"
+                    class="text-foreground-primary whitespace-nowrap transition-opacity duration-200"
                     :class="collapsed ? 'opacity-0' : 'opacity-100'"
                 >Logout</span>
             </button>

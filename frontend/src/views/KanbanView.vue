@@ -161,7 +161,7 @@ watch(selectedTeamId, async (teamId) => {
     <div class="box-border overflow-hidden flex flex-col min-h-0 h-full pl-2">
         <!-- KanbanControls -->
         <div>
-            <div class="flex justify-between items-center px-3 py-1 text-text-primary">
+            <div class="flex justify-between items-center px-3 py-1 text-foreground-primary">
                 <div>
                     <span>Selected Layers</span>
                 </div>
@@ -173,7 +173,7 @@ watch(selectedTeamId, async (teamId) => {
                             v-model="searchQuery"
                             class="
                                 bg-gray-200 mr-6 min-w-80 p-1 rounded-lg outline-none border-none
-                                placeholder:text-text-on-light-muted/60 text-text-on-light pl-2 pr-8
+                                placeholder:text-foreground-on-light-muted/60 text-foreground-on-light pl-2 pr-8
                             "
                             type="text"
                             placeholder="Search tasks here..."
@@ -181,7 +181,7 @@ watch(selectedTeamId, async (teamId) => {
                         <Search
                             :size="22"
                             :stroke-width="1.75"
-                            color="var(--color-text-on-light-muted)"
+                            color="var(--color-foreground-on-light-muted)"
                             class="
                                 absolute right-8 top-1/2 -translate-y-1/2 shrink-0
                                 cursor-pointer opacity-60
@@ -200,7 +200,7 @@ watch(selectedTeamId, async (teamId) => {
                             v-for="option in sortOptions"
                             :key="option.value"
                             :class="option.value === sortKey ? 'bg-surface-highlight' : ''"
-                            class="text-text-primary"
+                            class="text-foreground-primary"
                         >
                             <button
                                 type="button"
@@ -243,7 +243,7 @@ watch(selectedTeamId, async (teamId) => {
             </div>
 
             <div
-                class="flex justify-start items-center gap-3 rounded-lg bg-zinc-900 p-3 mt-2 text-text-primary"
+                class="flex justify-start items-center gap-3 rounded-lg bg-zinc-900 p-3 mt-2 text-foreground-primary"
             >
                 <button type="button">Layers</button>
                 <button type="button">My tasks</button>
@@ -268,7 +268,7 @@ watch(selectedTeamId, async (teamId) => {
                             <CirclePlus
                                 :size="20"
                                 :stroke-width="1.5"
-                                color="var(--color-text-primary)"
+                                color="var(--color-foreground-primary)"
                                 class="shrink-0 cursor-pointer"
                             />
                         </button>
@@ -279,7 +279,7 @@ watch(selectedTeamId, async (teamId) => {
                             <Ellipsis
                                 :size="20"
                                 :stroke-width="1.5"
-                                color="var(--color-text-primary)"
+                                color="var(--color-foreground-primary)"
                                 class="shrink-0 cursor-pointer"
                             />
                         </button>

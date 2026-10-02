@@ -92,11 +92,11 @@ async function handleBootstrapSubmit() {
             :aria-busy="isSubmitting"
             @submit.prevent="handleBootstrapSubmit"
         >
-            <h3 class="mb-0 font-sans text-2xl font-semibold tracking-normal text-text-primary antialiased">
+            <h3 class="mb-0 font-sans text-2xl font-semibold tracking-normal text-foreground-primary antialiased">
                 Set up Mantask
             </h3>
 
-            <p class="mb-5 text-center font-sans text-sm leading-5 font-normal tracking-normal text-text-muted antialiased">
+            <p class="mb-5 text-center font-sans text-sm leading-5 font-normal tracking-normal text-foreground-muted antialiased">
                 Claim this Mantask instance and become owner.
             </p>
 

@@ -4,7 +4,7 @@ import { cva } from 'class-variance-authority'
 import { cn } from '@/utils/cn'
 
 interface ButtonProps {
-    variant?: 'glass' | 'ghost'
+    variant?: 'glass' | 'ghost' | 'transparent'
     size?: 'sm' | 'md' | 'lg'
     class?: HTMLAttributes['class']
     type?: 'button' | 'submit' | 'reset'
@@ -24,9 +24,11 @@ const buttonVariants = cva(
     {
         variants: {
             variant: {
-                glass: 'btn-glass rounded-full [--btn-shadow:0_4px_18px_2px_rgba(0,0,0,0.08)] hover:[--btn-shadow:0_8px_28px_rgba(0,0,0,0.06)] focus-visible:ring-text-primary',
-                ghost: `btn-ghost cursor-pointer rounded-full gap-3 border border-white/10 bg-white/5 text-text-muted shadow-none focus-visible:ring-text-primary
-                    hover:border-white/20 hover:bg-white/10 hover:text-text-primary`,
+                glass: 'btn-glass rounded-full [--btn-shadow:0_4px_18px_2px_rgba(0,0,0,0.08)] hover:[--btn-shadow:0_8px_28px_rgba(0,0,0,0.06)] focus-visible:ring-foreground-primary',
+                ghost: `btn-ghost cursor-pointer rounded-full gap-3 border border-white/10 bg-white/5 text-foreground-muted shadow-none focus-visible:ring-foreground-primary
+                    hover:border-white/20 hover:bg-white/10 hover:text-foreground-primary`,
+                transparent: `cursor-pointer rounded-lg bg-transparent text-inherit shadow-none
+                    hover:bg-surface-highlight hover:text-foreground-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current/30`,
             },
             size: {
                 sm: 'w-full h-8 px-3 text-sm',

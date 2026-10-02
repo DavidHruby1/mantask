@@ -93,7 +93,8 @@ nahodnymi RGB aproximacemi):
 | XS / S / M / L / XL | BicepsFlexed na triggeru | emerald / blue / amber / orange / red, vse `300` |
 
 Effort ma body `XS=1`, `S=2`, `M=3`, `L=5`, `XL=8`. Prazdna volba se v menu
-jmenuje `Not estimated`, na triggeru `Effort`. Prazdna priorita ma trigger `Priority`.
+jmenuje `Not estimated`, na triggeru `Effort` a do API se posila jako `null`.
+Prazdna priorita ma trigger `Priority` a do API se take posila jako `null`.
 Layers jsou lokalni fixtures: Frontend (`violet-400`), Backend (`emerald-400`),
 UX (`orange-400`), Accessibility (`lime-400`), Web (`blue-400`), Mobile (`pink-400`).
 
