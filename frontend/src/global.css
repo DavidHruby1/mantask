@@ -44,6 +44,7 @@
 
     --color-border-default: rgba(235, 237, 242, 0.18);
     --color-border-focus: rgba(235, 237, 242, 0.28);
+    --color-border-underline: #4a6489;
     --color-border-raised: rgba(154, 161, 174, 0.18);
     --color-border-modal: rgb(255 255 255 / 12%);
 

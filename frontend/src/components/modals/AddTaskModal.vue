@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { tasksStore } from '@/stores/tasks'
 import { useTeamsStore } from '@/stores/teams'
 import Button from '@/components/ui/Button.vue'
+import Input from '@/components/ui/Input.vue'
 import { X } from '@lucide/vue'
 import { TaskStatus, TaskPriority, TaskEffort } from '@/interfaces'
 import type { AllowedStatus, TaskCreate } from '@/interfaces'
@@ -139,8 +140,47 @@ TODO:
                     </button>
                 </header>
 
-                <section aria-label="Task details">
+                <section class="px-2" aria-label="Task details">
+                    <Input
+                        v-model="form.title"
+                        variant="transparent"
+                        placeholder="Add title"
+                        class="px-0"
+                    />
 
+                    <div>
+                        <!-- Priority -->
+                        <DropdownMenu
+
+                        />
+
+                        <!-- Status -->
+                        <DropdownMenu
+
+                        />
+
+                        <!-- Effort -->
+                        <DropdownMenu
+
+                        />
+                    </div>
+
+                    <!-- Layers -->
+                    <div>
+
+                    </div>
+
+                    <div>
+                        <!-- Assignee | Reviewer -->
+                        <DropdownMenu
+
+                        />
+
+                        <!-- Due date | Review date -->
+                        <DropdownMenu
+
+                        />
+                    </div>
                 </section>
 
                 <section aria-label="Description editor">

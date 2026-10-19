@@ -40,7 +40,6 @@ const inputVariants = cva(
                 lg: 'px-4 py-3 text-lg',
             },
             variant: {
-                // Keyboard focus uses the global `:focus-visible` outline from global.css.
                 default: `
                     bg-surface-field text-foreground-secondary
                     border-1 border-border-default rounded-lg
@@ -48,17 +47,11 @@ const inputVariants = cva(
                     focus-visible:bg-surface-field-focus
                     focus-visible:placeholder:text-foreground-placeholder-focus
                 `,
-                // Underline-only field: grey base line, accent line fills left to right on focus.
-                // hover/focus-visible classes are plain defaults, override them via the `class` prop.
                 transparent: `
-                    px-1 text-foreground-primary outline-none
-                    rounded-none border-0 border-b-2 border-border-default
-                    placeholder:text-foreground-placeholder
-                    hover:bg-white/5
-                    bg-linear-to-r from-focus to-focus bg-no-repeat bg-origin-border
-                    bg-position-[left_bottom] bg-size-[0%_2px]
-                    focus-visible:bg-size-[100%_2px]
-                    duration-150
+                    px-1 pb-1 text-3xl font-semibold text-foreground-primary outline-none
+                    rounded-none border-0 border-b-3 border-transparent
+                    placeholder:text-foreground-placeholder placeholder:font-semibold
+                    focus-visible:border-border-underline
                 `,
             },
             hasPasswordToggle: {
