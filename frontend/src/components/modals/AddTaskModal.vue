@@ -7,9 +7,6 @@ import { X } from '@lucide/vue'
 import { TaskStatus, TaskPriority, TaskEffort } from '@/interfaces'
 import type { AllowedStatus, TaskCreate } from '@/interfaces'
 
-const taskStore = tasksStore()
-const teamsStore = useTeamsStore()
-
 type Props = {
     addTaskStatus: AllowedStatus | null
     teamId: number
@@ -19,6 +16,9 @@ const props = defineProps<Props>()
 const emit = defineEmits<{
     (e: 'close-add-task-modal'): void
 }>()
+
+const taskStore = tasksStore()
+const teamsStore = useTeamsStore()
 
 type FormState = {
     title: string
@@ -119,10 +119,13 @@ TODO:
             role="dialog"
             aria-modal="true"
             aria-labelledby="add-task-title"
-            class="h-140 w-180 bg-surface-modal border border-border-modal shadow-lg p-2 rounded-lg"
+            class="h-140 w-180 bg-surface-modal border border-border-modal shadow-lg rounded-lg"
         >
-            <form class="flex h-full flex-col" @submit.prevent="onCreateTask">
-                <header class="flex items-center justify-between text-foreground-primary">
+            <form
+                class="flex h-full flex-col"
+                @submit.prevent="onCreateTask"
+            >
+                <header class="flex items-center justify-between text-foreground-primary p-2">
                     <span class="-mt-1 text-md font-semibold">{{ selectedTeam }}</span>
                     <h2 class="-mt-1">&nbsp;> New task</h2>
                     <button type="button" class="ml-auto">
@@ -144,7 +147,10 @@ TODO:
 
                 </section>
 
-                <footer class="flex justify-end gap-2 mt-auto text-foreground-primary">
+                <footer class="
+                    flex justify-end gap-2 mt-auto text-foreground-primary bg-surface-raised p-2
+                    rounded-b-lg border-t border-border-modal
+                ">
                     <Button
                         type="button"
                         variant="transparent"
