@@ -213,11 +213,6 @@ async function logout() {
 </template>
 
 <style scoped>
-button:focus,
-button:focus-visible {
-    outline: none;
-    box-shadow: none;
-}
 button {
     cursor: pointer;
 }

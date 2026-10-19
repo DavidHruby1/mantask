@@ -24,11 +24,11 @@ const buttonVariants = cva(
     {
         variants: {
             variant: {
-                glass: 'btn-glass rounded-full [--btn-shadow:0_4px_18px_2px_rgba(0,0,0,0.08)] hover:[--btn-shadow:0_8px_28px_rgba(0,0,0,0.06)] focus-visible:ring-foreground-primary',
-                ghost: `btn-ghost cursor-pointer rounded-full gap-3 border border-white/10 bg-white/5 text-foreground-muted shadow-none focus-visible:ring-foreground-primary
+                glass: 'btn-glass rounded-full [--btn-shadow:0_4px_18px_2px_rgba(0,0,0,0.08)] hover:[--btn-shadow:0_8px_28px_rgba(0,0,0,0.06)]',
+                ghost: `btn-ghost cursor-pointer rounded-full gap-3 border border-white/10 bg-white/5 text-foreground-muted shadow-none
                     hover:border-white/20 hover:bg-white/10 hover:text-foreground-primary`,
                 transparent: `cursor-pointer rounded-lg bg-transparent text-inherit shadow-none
-                    hover:bg-surface-highlight hover:text-foreground-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current/30`,
+                    hover:bg-surface-highlight hover:text-foreground-primary`,
             },
             size: {
                 sm: 'w-full h-8 px-3 text-sm',
@@ -88,11 +88,11 @@ const buttonVariants = cva(
     transition:
         backdrop-filter 0.4s ease,
         -webkit-backdrop-filter 0.4s ease,
-        box-shadow 0.4s ease,
-        border-color 0.4s ease,
+        box-shadow 0.3s ease,
+        border-color 0.3s ease,
         color 0.3s ease,
         transform 0.15s ease,
-        background 0.4s ease;
+        background 0.3s ease;
 }
 
 .btn-glass::before {
@@ -174,26 +174,6 @@ const buttonVariants = cva(
     background: radial-gradient(circle at 50% 50%, rgba(200, 220, 255, 0.12) 0%, transparent 70%);
 }
 
-.btn-glass:focus-visible {
-    outline: none;
-    color: rgba(255, 255, 255, 0.95);
-    border-color: rgba(200, 220, 255, 0.28);
-    -webkit-backdrop-filter: blur(30px) saturate(190%);
-    backdrop-filter: blur(30px) saturate(190%);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.16),
-        inset 0 -5px 12px rgba(0, 0, 0, 0.28),
-        0 8px 28px rgba(0, 0, 0, 0.32),
-        0 0 0 1px rgba(255, 255, 255, 0.06),
-        0 0 0 3px rgba(148, 163, 184, 0.22),
-        0 0 24px rgba(148, 163, 184, 0.18);
-}
-
-.btn-glass:focus-visible::after {
-    opacity: 1;
-    background: radial-gradient(circle at 50% 50%, rgba(200, 220, 255, 0.16) 0%, transparent 72%);
-}
-
 .btn-ghost {
     background: rgba(255, 255, 255, 0.03);
     color: rgba(255, 255, 255, 0.58);
@@ -216,13 +196,5 @@ const buttonVariants = cva(
 
 .btn-ghost:active {
     transform: scale(0.99);
-}
-
-.btn-ghost:focus-visible {
-    outline: none;
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.05),
-        0 0 0 1px rgba(255, 255, 255, 0.06),
-        0 0 0 3px rgba(148, 163, 184, 0.14);
 }
 </style>

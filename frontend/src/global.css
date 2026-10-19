@@ -47,11 +47,22 @@
     --color-border-raised: rgba(154, 161, 174, 0.18);
     --color-border-modal: rgb(255 255 255 / 12%);
 
+    /* Single focus/active accent for the whole app (keyboard focus ring, input underline). */
+    --color-focus: var(--color-foreground-muted);
+
     --background-image-sidebar-gradient: linear-gradient(
         195deg,
         var(--color-sidebar-start) 0%,
         var(--color-sidebar-end) 100%
     );
+}
+
+/* One keyboard focus style for every focusable element. Opt out per element with `outline-none`. */
+@layer base {
+    :focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+    }
 }
 
 @utility bg-body {
