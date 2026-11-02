@@ -4,7 +4,8 @@ import { tasksStore } from '@/stores/tasks'
 import { useTeamsStore } from '@/stores/teams'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
-import { X } from '@lucide/vue'
+import DropdownMenu from '@/components/ui/DropdownMenu.vue'
+import { X, Flag, ChartNoAxesColumn, BicepsFlexed } from '@lucide/vue'
 import { TaskStatus, TaskPriority, TaskEffort } from '@/interfaces'
 import type { AllowedStatus, TaskCreate } from '@/interfaces'
 
@@ -41,15 +42,42 @@ const selectedTeam = computed(() => {
     return teamsStore.currentUserTeams.find((team) => team.id === props.teamId)!.name
 })
 
-const statusOptions: Array<{ value: AllowedStatus; label: string }> = [
-    { value: TaskStatus.BACKLOG, label: 'Backlog' },
-    { value: TaskStatus.TODO, label: 'To do' },
-    { value: TaskStatus.IN_PROGRESS, label: 'In progress' },
-] as const
+const mutedColor = 'var(--color-foreground-muted)'
 
-function getStatusLabel(status: AllowedStatus): string {
-    return statusOptions.find((option) => option.value === status)?.label ?? status
-}
+const statusOptions: Array<{ value: AllowedStatus; label: string; color: string }> = [
+    { value: TaskStatus.BACKLOG, label: 'Backlog', color: mutedColor },
+    { value: TaskStatus.TODO, label: 'To do', color: 'var(--color-priority-low)' },
+    { value: TaskStatus.IN_PROGRESS, label: 'In progress', color: 'var(--color-priority-medium)' },
+]
+
+const priorityOptions: Array<{ value: TaskPriority | null; label: string; color: string }> = [
+    { value: null, label: 'No priority', color: mutedColor },
+    { value: TaskPriority.LOW, label: 'Low', color: 'var(--color-priority-low)' },
+    { value: TaskPriority.MEDIUM, label: 'Medium', color: 'var(--color-priority-medium)' },
+    { value: TaskPriority.HIGH, label: 'High', color: 'var(--color-priority-high)' },
+    { value: TaskPriority.URGENT, label: 'Urgent', color: 'var(--color-priority-urgent)' },
+]
+
+const effortOptions: Array<{ value: TaskEffort | null; label: string; color: string }> = [
+    { value: null, label: 'No effort', color: mutedColor },
+    { value: TaskEffort.XS, label: 'XS', color: 'var(--color-effort-xs)' },
+    { value: TaskEffort.S, label: 'S', color: 'var(--color-priority-low)' },
+    { value: TaskEffort.M, label: 'M', color: 'var(--color-priority-medium)' },
+    { value: TaskEffort.L, label: 'L', color: 'var(--color-priority-high)' },
+    { value: TaskEffort.XL, label: 'XL', color: 'var(--color-priority-urgent)' },
+]
+
+const selectedPriority = computed(() => {
+    return priorityOptions.find((option) => option.value === form.value.priority)!
+})
+
+const selectedEffort = computed(() => {
+    return effortOptions.find((option) => option.value === form.value.effort)!
+})
+
+const selectedStatus = computed(() => {
+    return statusOptions.find((option) => option.value === form.value.status)!
+})
 
 async function onCreateTask() {
     // function to validate form
@@ -145,24 +173,89 @@ TODO:
                         v-model="form.title"
                         variant="transparent"
                         placeholder="Add title"
-                        class="px-0"
                     />
 
-                    <div>
-                        <!-- Priority -->
+                    <div class="mt-3 flex items-center gap-2">
                         <DropdownMenu
+                            :text="selectedPriority.label"
+                            :icon="Flag"
+                            :icon-size="16"
+                            :hide-chevron="true"
+                            :text-color="selectedPriority.color"
+                            :icon-color="selectedPriority.color"
+                            variant="icon"
+                            open-class="bg-surface-highlight"
+                        >
+                            <li
+                                v-for="option in priorityOptions"
+                                :key="option.label"
+                                class="flex items-center gap-2"
+                                :class="option.value === form.priority ? 'bg-surface-highlight' : ''"
+                                @click="form.priority = option.value"
+                            >
+                                <Flag
+                                    :size="16"
+                                    :stroke-width="1.5"
+                                    :color="option.color"
+                                    aria-hidden="true"
+                                />
+                                <span :style="{ color: option.color }">{{ option.label }}</span>
+                            </li>
+                        </DropdownMenu>
 
-                        />
-
-                        <!-- Status -->
                         <DropdownMenu
+                            :text="selectedStatus.label"
+                            :icon="ChartNoAxesColumn"
+                            :icon-size="16"
+                            :hide-chevron="true"
+                            :text-color="selectedStatus.color"
+                            :icon-color="selectedStatus.color"
+                            variant="icon"
+                            open-class="bg-surface-highlight"
+                        >
+                            <li
+                                v-for="option in statusOptions"
+                                :key="option.value"
+                                class="flex items-center gap-2"
+                                :class="option.value === form.status ? 'bg-surface-highlight' : ''"
+                                @click="form.status = option.value"
+                            >
+                                <ChartNoAxesColumn
+                                    :size="16"
+                                    :stroke-width="1.5"
+                                    :color="option.color"
+                                    aria-hidden="true"
+                                />
+                                <span :style="{ color: option.color }">{{ option.label }}</span>
+                            </li>
+                        </DropdownMenu>
 
-                        />
-
-                        <!-- Effort -->
                         <DropdownMenu
-
-                        />
+                            :text="selectedEffort.label"
+                            :icon="BicepsFlexed"
+                            :icon-size="16"
+                            :hide-chevron="true"
+                            :text-color="selectedEffort.color"
+                            :icon-color="selectedEffort.color"
+                            variant="icon"
+                            open-class="bg-surface-highlight"
+                        >
+                            <li
+                                v-for="option in effortOptions"
+                                :key="option.label"
+                                class="flex items-center gap-2"
+                                :class="option.value === form.effort ? 'bg-surface-highlight' : ''"
+                                @click="form.effort = option.value"
+                            >
+                                <BicepsFlexed
+                                    :size="16"
+                                    :stroke-width="1.5"
+                                    :color="option.color"
+                                    aria-hidden="true"
+                                />
+                                <span :style="{ color: option.color }">{{ option.label }}</span>
+                            </li>
+                        </DropdownMenu>
                     </div>
 
                     <!-- Layers -->
@@ -172,14 +265,8 @@ TODO:
 
                     <div>
                         <!-- Assignee | Reviewer -->
-                        <DropdownMenu
-
-                        />
 
                         <!-- Due date | Review date -->
-                        <DropdownMenu
-
-                        />
                     </div>
                 </section>
 
