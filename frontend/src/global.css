@@ -48,6 +48,13 @@
     --color-border-raised: rgba(154, 161, 174, 0.18);
     --color-border-modal: rgb(255 255 255 / 12%);
 
+    --color-priority-low: #60a5fa;
+    --color-priority-medium: #facc15;
+    --color-priority-high: #fb923c;
+    --color-priority-urgent: #dc2626;
+
+    --color-effort-xs: #4ade80;
+
     /* Single focus/active accent for the whole app (keyboard focus ring, input underline). */
     --color-focus: var(--color-foreground-muted);
 
