@@ -18,13 +18,23 @@ interface DropdownMenuProps {
     disabled?: boolean
     class?: HTMLAttributes['class']
     openClass?: HTMLAttributes['class']
+    variant?: 'default' | 'icon'
 }
 
-const buttonVariants = cva(
-    'flex items-center gap-3 cursor-pointer'
-)
+const buttonVariants = cva('flex items-center gap-3 cursor-pointer', {
+    variants: {
+        variant: {
+            default: '',
+            icon: 'gap-2 rounded-md bg-surface-raised px-2 py-1.5 text-base hover:bg-surface-highlight',
+        },
+    },
+    defaultVariants: {
+        variant: 'default',
+    },
+})
 
 const props = withDefaults(defineProps<DropdownMenuProps>(), {
+    variant: 'default',
     iconOnly: false,
     hideChevron: false,
     hideOnClick: true,
@@ -62,7 +72,7 @@ function toggleDropdown() {
             :aria-expanded="isOpen"
             :disabled="props.disabled"
             :class="cn(
-                buttonVariants(),
+                buttonVariants({ variant: props.variant }),
                 props.class,
                 isOpen && props.openClass
             )"
