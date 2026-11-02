@@ -71,8 +71,8 @@ const effortOptions: Array<{ value: TaskEffort | null; label: string; color: str
     { value: TaskEffort.XL, label: 'XL', color: 'var(--color-red)' },
 ]
 
-// Hard-coded placeholder data until the date picker exists
-const placeholderDates = ['Today', 'Tomorrow', 'Next week']
+// Backend rejects past dates, so the native pickers start at today (local YYYY-MM-DD)
+const today = new Date().toLocaleDateString('sv-SE')
 
 const selectedPriority = computed(() => {
     return priorityOptions.find((option) => option.value === form.value.priority)!
@@ -103,13 +103,13 @@ const peopleText = computed(() => {
 })
 
 const dateText = computed(() => {
-    const dueDateText = form.value.dueDate ?? 'Due date'
+    const dueDateText = form.value.dueDate || 'Due date'
 
     if (!form.value.shouldReview) {
         return dueDateText
     }
 
-    return `${dueDateText} | ${form.value.reviewDate ?? 'Review date'}`
+    return `${dueDateText} | ${form.value.reviewDate || 'Review date'}`
 })
 
 onMounted(() => {
@@ -130,8 +130,8 @@ async function onCreateTask() {
         effort: form.value.effort,
         assignee_member_id: form.value.assigneeId,
         reviewer_member_id: form.value.shouldReview ? form.value.reviewerId : null,
-        due_date: form.value.dueDate,
-        review_date: form.value.shouldReview ? form.value.reviewDate : null,
+        due_date: form.value.dueDate || null,
+        review_date: form.value.shouldReview ? form.value.reviewDate || null : null,
         should_review: form.value.shouldReview,
     }
 
@@ -394,13 +394,29 @@ TODO:
                             variant="columns"
                             open-class="bg-surface-highlight border-border-underline"
                         >
-                            <!-- Placeholder until the date picker exists -->
+                            <!-- Native pickers for now, custom date picker comes later -->
                             <template #first>
-                                <li v-for="date in placeholderDates" :key="date">{{ date }}</li>
+                                <li>
+                                    <input
+                                        v-model="form.dueDate"
+                                        type="date"
+                                        :min="today"
+                                        aria-label="Due date"
+                                        class="w-full bg-transparent text-foreground-primary scheme-dark outline-none"
+                                    />
+                                </li>
                             </template>
 
                             <template v-if="form.shouldReview" #second>
-                                <li v-for="date in placeholderDates" :key="date">{{ date }}</li>
+                                <li>
+                                    <input
+                                        v-model="form.reviewDate"
+                                        type="date"
+                                        :min="today"
+                                        aria-label="Review date"
+                                        class="w-full bg-transparent text-foreground-primary scheme-dark outline-none"
+                                    />
+                                </li>
                             </template>
                         </DropdownMenu>
                     </div>

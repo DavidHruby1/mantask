@@ -44,7 +44,7 @@
 
     --color-border-default: rgba(235, 237, 242, 0.18);
     --color-border-focus: rgba(235, 237, 242, 0.28);
-    --color-border-underline: #4a6489;
+    --color-border-underline: var(--color-steel);
     --color-border-raised: rgba(154, 161, 174, 0.18);
     --color-border-modal: rgb(255 255 255 / 12%);
 
@@ -53,6 +53,7 @@
     --color-yellow: #facc15;
     --color-orange: #fb923c;
     --color-red: #dc2626;
+    --color-steel: #4a6489;
 
     /* Single focus/active accent for the whole app (keyboard focus ring, input underline). */
     --color-focus: var(--color-foreground-muted);

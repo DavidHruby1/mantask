@@ -28,12 +28,12 @@ const checked = defineModel<boolean>({ default: false })
         @click="checked = !checked"
     >
         <span
-            class="relative h-5 w-9 shrink-0 rounded-full transition-colors duration-100"
-            :class="checked ? 'bg-green' : 'bg-surface-highlight'"
+            class="relative h-6 w-11 shrink-0 rounded-md shadow-sm shadow-black/30 inset-ring inset-ring-border-raised transition-colors duration-100"
+            :class="checked ? 'bg-steel' : 'bg-surface-highlight'"
         >
             <span
-                class="absolute top-0.5 left-0.5 size-4 rounded-full bg-foreground-primary transition-transform duration-100"
-                :class="{ 'translate-x-4': checked }"
+                class="absolute top-1 left-1 size-4 rounded-sm bg-foreground-primary shadow-sm shadow-black/30 transition-transform duration-100"
+                :class="{ 'translate-x-5': checked }"
             />
         </span>
         <span v-if="props.label">{{ props.label }}</span>
