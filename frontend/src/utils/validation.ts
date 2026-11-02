@@ -1,8 +1,11 @@
-import type { FormErrors } from '@/interfaces'
+import type { FormErrors, TaskFormValues } from '@/interfaces'
 
 const PASSWORD_REGEX = /^[A-Za-z0-9_!@#$%^&*()[\]{};<>?/\\|~."+',`=:-]+$/
 const NAME_REGEX = /^[\p{L}\p{N}\-_:,. ]+$/u
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+const TASK_TITLE_MAX = 255
+const TASK_DESCRIPTION_MAX = 32000
 
 // Validates username and stores its current error in the supplied error object.
 export function validateUsername(value: string, errors: FormErrors): boolean {
@@ -63,4 +66,66 @@ export function validateBootstrapSecret(value: string, errors: FormErrors): bool
     else errors.bootstrapSecret = ''
 
     return errors.bootstrapSecret === ''
+}
+
+// Local today as YYYY-MM-DD; the sv-SE locale formats dates in ISO order,
+// so the result matches native date input values and compares as a string.
+export function todayIsoDate(): string {
+    return new Date().toLocaleDateString('sv-SE')
+}
+
+// Validates the task title and stores its current error in the error object.
+export function validateTaskTitle(value: string, errors: FormErrors): boolean {
+    const title = value.trim()
+
+    if (title === '') errors.title = 'Title is required'
+    else if (title.length > TASK_TITLE_MAX) errors.title = 'Title is too long'
+    else errors.title = ''
+
+    return errors.title === ''
+}
+
+// Validates the task description length and stores its current error.
+export function validateTaskDescription(value: string, errors: FormErrors): boolean {
+    errors.description = value.trim().length > TASK_DESCRIPTION_MAX ? 'Description is too long' : ''
+
+    return errors.description === ''
+}
+
+// Validates an optional task date; empty values mean no date.
+export function validateTaskDate(
+    value: string | null,
+    field: 'dueDate' | 'reviewDate',
+    errors: FormErrors
+): boolean {
+    const label = field === 'dueDate' ? 'Due date' : 'Review date'
+
+    if (value && value < todayIsoDate()) errors[field] = `${label} cannot be in the past`
+    else errors[field] = ''
+
+    return errors[field] === ''
+}
+
+// Validates that a reviewed task has a reviewer.
+export function validateTaskReviewer(
+    shouldReview: boolean,
+    reviewerId: number | null,
+    errors: FormErrors
+): boolean {
+    errors.reviewer = shouldReview && reviewerId === null ? 'Reviewer is required' : ''
+
+    return errors.reviewer === ''
+}
+
+// Validates the whole task form and fills every field error at once.
+export function validateTaskForm(form: TaskFormValues, errors: FormErrors): boolean {
+    const results = [
+        validateTaskTitle(form.title, errors),
+        validateTaskDescription(form.description, errors),
+        validateTaskDate(form.dueDate, 'dueDate', errors),
+        validateTaskDate(form.shouldReview ? form.reviewDate : null, 'reviewDate', errors),
+        validateTaskReviewer(form.shouldReview, form.reviewerId, errors),
+    ]
+
+    return results.every(Boolean)
 }

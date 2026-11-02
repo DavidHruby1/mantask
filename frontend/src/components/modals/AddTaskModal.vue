@@ -8,7 +8,8 @@ import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import Switch from '@/components/ui/Switch.vue'
 import { X, Flag, ChartNoAxesColumn, BicepsFlexed, Layers, Plus, User, CalendarDays } from '@lucide/vue'
 import { TaskStatus, TaskPriority, TaskEffort } from '@/interfaces'
-import type { AllowedStatus, TaskCreate } from '@/interfaces'
+import type { AllowedStatus, FormErrors, TaskCreate } from '@/interfaces'
+import { todayIsoDate, validateTaskForm } from '@/utils/validation'
 
 type Props = {
     addTaskStatus: AllowedStatus | null
@@ -39,6 +40,8 @@ type FormState = {
 
 const form = ref<FormState>(createInitialForm())
 const isSubmitting = ref<boolean>(false)
+const formErrors = ref<FormErrors>({})
+const formError = ref<string>('')
 
 const selectedTeam = computed(() => {
     return teamsStore.currentUserTeams.find((team) => team.id === props.teamId)!.name
@@ -70,9 +73,6 @@ const effortOptions: Array<{ value: TaskEffort | null; label: string; color: str
     { value: TaskEffort.L, label: 'L', color: 'var(--color-orange)' },
     { value: TaskEffort.XL, label: 'XL', color: 'var(--color-red)' },
 ]
-
-// Backend rejects past dates, so the native pickers start at today (local YYYY-MM-DD)
-const today = new Date().toLocaleDateString('sv-SE')
 
 const selectedPriority = computed(() => {
     return priorityOptions.find((option) => option.value === form.value.priority)!
@@ -117,14 +117,15 @@ onMounted(() => {
 })
 
 async function onCreateTask() {
-    // function to validate form
-
-    if (isSubmitting.value) return
+    if (isSubmitting.value || !validateTaskForm(form.value, formErrors.value)) return
 
     isSubmitting.value = true
+    formError.value = ''
+
     const payload: TaskCreate = {
         team_id: props.teamId,
         title: form.value.title.trim(),
+        description: form.value.description.trim() || null,
         status: form.value.status,
         priority: form.value.priority,
         effort: form.value.effort,
@@ -135,13 +136,17 @@ async function onCreateTask() {
         should_review: form.value.shouldReview,
     }
 
-    emit('close-add-task-modal')
-    const createdTask = await taskStore.createTask(payload)
-    isSubmitting.value = false
+    try {
+        const createdTask = await taskStore.createTask(payload)
 
-    if (!createdTask) {
-        console.error('Unable to create task. Please try again.')
-        return
+        if (!createdTask) {
+            formError.value = 'Unable to create task. Please try again.'
+            return
+        }
+
+        emit('close-add-task-modal')
+    } finally {
+        isSubmitting.value = false
     }
 }
 
@@ -163,19 +168,23 @@ function createInitialForm(): FormState {
 
 function resetForm() {
     form.value = createInitialForm()
-    isSubmitting.value = false
+    formErrors.value = {}
+    formError.value = ''
+}
+
+function onShouldReviewChange(shouldReview: boolean) {
+    if (shouldReview) return
+
+    formErrors.value.reviewer = ''
+    formErrors.value.reviewDate = ''
 }
 
 /**
 TODO:
-- [ ] Continue making the form -> create the first section
-    -> Make all the DropdownMenus
-    -> Make it functional and stylish, have colors and labels inside the dropdowns
-- [ ] Make form validation function
+- [ ] Make layer picker
 - [ ] Download markdown editor library and create description section
     -> Make it right away with expand animation
-- [x] Create backend endpoint to get member_id, because I wanna send assignee and reviewer directly with their member ids
-  */
+*/
 </script>
 
 <template>
@@ -213,6 +222,8 @@ TODO:
                         v-model="form.title"
                         variant="transparent"
                         placeholder="Add title"
+                        :error="formErrors.title"
+                        @update:model-value="formErrors.title = ''"
                     />
 
                     <div class="mt-3 flex items-center gap-2">
@@ -330,7 +341,12 @@ TODO:
                         </button>
                     </div>
 
-                    <Switch v-model="form.shouldReview" label="Should review" class="mt-3" />
+                    <Switch
+                        v-model="form.shouldReview"
+                        label="Should review"
+                        class="mt-3"
+                        @update:model-value="onShouldReviewChange"
+                    />
 
                     <div class="mt-3 grid grid-cols-2 gap-2">
                         <DropdownMenu
@@ -374,7 +390,7 @@ TODO:
                                     v-for="member in members"
                                     :key="member.member_id"
                                     :class="member.member_id === form.reviewerId ? 'bg-surface-highlight' : ''"
-                                    @click="form.reviewerId = member.member_id"
+                                    @click="form.reviewerId = member.member_id; formErrors.reviewer = ''"
                                 >
                                     <span class="block truncate" :title="member.username">{{ member.username }}</span>
                                 </li>
@@ -400,7 +416,8 @@ TODO:
                                     <input
                                         v-model="form.dueDate"
                                         type="date"
-                                        :min="today"
+                                        @change="formErrors.dueDate = ''"
+                                        :min="todayIsoDate()"
                                         aria-label="Due date"
                                         class="w-full bg-transparent text-foreground-primary scheme-dark outline-none"
                                     />
@@ -412,14 +429,29 @@ TODO:
                                     <input
                                         v-model="form.reviewDate"
                                         type="date"
-                                        :min="today"
+                                        @change="formErrors.reviewDate = ''"
+                                        :min="todayIsoDate()"
                                         aria-label="Review date"
                                         class="w-full bg-transparent text-foreground-primary scheme-dark outline-none"
                                     />
                                 </li>
                             </template>
                         </DropdownMenu>
+
+                        <p v-if="formErrors.reviewer" class="text-sm text-red-700">
+                            {{ formErrors.reviewer }}
+                        </p>
+                        <p
+                            v-if="formErrors.dueDate || formErrors.reviewDate"
+                            class="col-start-2 text-sm text-red-700"
+                        >
+                            {{ formErrors.dueDate || formErrors.reviewDate }}
+                        </p>
                     </div>
+
+                    <p v-if="formErrors.description" class="mt-3 text-sm text-red-700">
+                        {{ formErrors.description }}
+                    </p>
                 </section>
 
                 <section aria-label="Description editor">
@@ -430,6 +462,9 @@ TODO:
                     flex justify-end gap-2 mt-auto text-foreground-primary bg-surface-raised p-2
                     rounded-b-lg border-t border-border-modal
                 ">
+                    <p v-if="formError" class="mr-auto self-center text-sm text-red-700" role="alert">
+                        {{ formError }}
+                    </p>
                     <Button
                         type="button"
                         variant="transparent"

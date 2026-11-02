@@ -28,6 +28,15 @@ export interface FormErrors {
     [field: string]: string
 }
 
+export interface TaskFormValues {
+    title: string
+    description: string
+    shouldReview: boolean
+    reviewerId: number | null
+    dueDate: string | null
+    reviewDate: string | null
+}
+
 export enum TaskPriority {
     LOW = "low",
     MEDIUM = "medium",
