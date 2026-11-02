@@ -125,6 +125,16 @@ export interface UserRead {
     updated_at: string
 }
 
+export type TeamMemberRole = 'owner' | 'admin' | 'member' | 'contractor' | 'guest'
+
+export interface TeamMemberRead {
+    member_id: number
+    user_id: number
+    username: string
+    email: string
+    role: TeamMemberRole
+}
+
 export interface TeamRead {
     id: number
     name: string

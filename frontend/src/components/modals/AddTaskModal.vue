@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { tasksStore } from '@/stores/tasks'
 import { useTeamsStore } from '@/stores/teams'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
+import Switch from '@/components/ui/Switch.vue'
 import { X, Flag, ChartNoAxesColumn, BicepsFlexed, Layers, Plus, User, CalendarDays } from '@lucide/vue'
 import { TaskStatus, TaskPriority, TaskEffort } from '@/interfaces'
 import type { AllowedStatus, TaskCreate } from '@/interfaces'
@@ -32,6 +33,7 @@ type FormState = {
     reviewerId: number | null
     dueDate: string | null
     reviewDate: string | null
+    shouldReview: boolean
     description: string
 }
 
@@ -48,29 +50,28 @@ const ICON_STROKE = 2
 
 const statusOptions: Array<{ value: AllowedStatus; label: string; color: string }> = [
     { value: TaskStatus.BACKLOG, label: 'Backlog', color: mutedColor },
-    { value: TaskStatus.TODO, label: 'To do', color: 'var(--color-priority-low)' },
-    { value: TaskStatus.IN_PROGRESS, label: 'In progress', color: 'var(--color-priority-medium)' },
+    { value: TaskStatus.TODO, label: 'To do', color: 'var(--color-blue)' },
+    { value: TaskStatus.IN_PROGRESS, label: 'In progress', color: 'var(--color-yellow)' },
 ]
 
 const priorityOptions: Array<{ value: TaskPriority | null; label: string; color: string }> = [
     { value: null, label: 'No priority', color: mutedColor },
-    { value: TaskPriority.LOW, label: 'Low', color: 'var(--color-priority-low)' },
-    { value: TaskPriority.MEDIUM, label: 'Medium', color: 'var(--color-priority-medium)' },
-    { value: TaskPriority.HIGH, label: 'High', color: 'var(--color-priority-high)' },
-    { value: TaskPriority.URGENT, label: 'Urgent', color: 'var(--color-priority-urgent)' },
+    { value: TaskPriority.LOW, label: 'Low', color: 'var(--color-blue)' },
+    { value: TaskPriority.MEDIUM, label: 'Medium', color: 'var(--color-yellow)' },
+    { value: TaskPriority.HIGH, label: 'High', color: 'var(--color-orange)' },
+    { value: TaskPriority.URGENT, label: 'Urgent', color: 'var(--color-red)' },
 ]
 
 const effortOptions: Array<{ value: TaskEffort | null; label: string; color: string }> = [
     { value: null, label: 'No effort', color: mutedColor },
-    { value: TaskEffort.XS, label: 'XS', color: 'var(--color-effort-xs)' },
-    { value: TaskEffort.S, label: 'S', color: 'var(--color-priority-low)' },
-    { value: TaskEffort.M, label: 'M', color: 'var(--color-priority-medium)' },
-    { value: TaskEffort.L, label: 'L', color: 'var(--color-priority-high)' },
-    { value: TaskEffort.XL, label: 'XL', color: 'var(--color-priority-urgent)' },
+    { value: TaskEffort.XS, label: 'XS', color: 'var(--color-green)' },
+    { value: TaskEffort.S, label: 'S', color: 'var(--color-blue)' },
+    { value: TaskEffort.M, label: 'M', color: 'var(--color-yellow)' },
+    { value: TaskEffort.L, label: 'L', color: 'var(--color-orange)' },
+    { value: TaskEffort.XL, label: 'XL', color: 'var(--color-red)' },
 ]
 
-// Hard-coded placeholder data for the not-yet-functional dropdowns
-const placeholderPeople = ['Jane Doe', 'John Smith', 'Alex Novak']
+// Hard-coded placeholder data until the date picker exists
 const placeholderDates = ['Today', 'Tomorrow', 'Next week']
 
 const selectedPriority = computed(() => {
@@ -85,6 +86,36 @@ const selectedStatus = computed(() => {
     return statusOptions.find((option) => option.value === form.value.status)!
 })
 
+const members = computed(() => {
+    return teamsStore.membersByTeam[props.teamId] ?? []
+})
+
+const peopleText = computed(() => {
+    const assignee = members.value.find((member) => member.member_id === form.value.assigneeId)
+    const reviewer = members.value.find((member) => member.member_id === form.value.reviewerId)
+    const assigneeText = assignee?.username ?? 'Assignee'
+
+    if (!form.value.shouldReview) {
+        return assigneeText
+    }
+
+    return `${assigneeText} | ${reviewer?.username ?? 'Reviewer'}`
+})
+
+const dateText = computed(() => {
+    const dueDateText = form.value.dueDate ?? 'Due date'
+
+    if (!form.value.shouldReview) {
+        return dueDateText
+    }
+
+    return `${dueDateText} | ${form.value.reviewDate ?? 'Review date'}`
+})
+
+onMounted(() => {
+    teamsStore.loadMembers(props.teamId)
+})
+
 async function onCreateTask() {
     // function to validate form
 
@@ -97,7 +128,11 @@ async function onCreateTask() {
         status: form.value.status,
         priority: form.value.priority,
         effort: form.value.effort,
-        should_review: false,
+        assignee_member_id: form.value.assigneeId,
+        reviewer_member_id: form.value.shouldReview ? form.value.reviewerId : null,
+        due_date: form.value.dueDate,
+        review_date: form.value.shouldReview ? form.value.reviewDate : null,
+        should_review: form.value.shouldReview,
     }
 
     emit('close-add-task-modal')
@@ -121,6 +156,7 @@ function createInitialForm(): FormState {
         reviewerId: null,
         dueDate: null,
         reviewDate: null,
+        shouldReview: false,
         description: '',
     }
 }
@@ -138,9 +174,7 @@ TODO:
 - [ ] Make form validation function
 - [ ] Download markdown editor library and create description section
     -> Make it right away with expand animation
-- [ ] Create backend endpoint to get member_id, because I wanna send assignee and reviewer directly with their member ids
-- [ ] Remove should_review entirely - decide if review or not based on if reviewer empty or not
-    -> Also will need to change rules in services I think
+- [x] Create backend endpoint to get member_id, because I wanna send assignee and reviewer directly with their member ids
   */
 </script>
 
@@ -296,31 +330,78 @@ TODO:
                         </button>
                     </div>
 
+                    <Switch v-model="form.shouldReview" label="Should review" class="mt-3" />
+
                     <div class="mt-3 grid grid-cols-2 gap-2">
                         <DropdownMenu
-                            text="Assignee | Reviewer"
+                            :text="peopleText"
+                            :title="peopleText"
+                            :menu-title="['Assignee', 'Reviewer']"
                             :icon="User"
                             :icon-size="ICON_SIZE"
                             :icon-stroke-width="ICON_STROKE"
                             :text-color="mutedColor"
                             :icon-color="mutedColor"
-                            variant="field"
+                            :hide-on-click="false"
+                            variant="columns"
                             open-class="bg-surface-highlight border-border-underline"
                         >
-                            <li v-for="person in placeholderPeople" :key="person">{{ person }}</li>
+                            <template #first>
+                                <li
+                                    :class="form.assigneeId === null ? 'bg-surface-highlight' : ''"
+                                    @click="form.assigneeId = null"
+                                >
+                                    Unassigned
+                                </li>
+                                <li
+                                    v-for="member in members"
+                                    :key="member.member_id"
+                                    :class="member.member_id === form.assigneeId ? 'bg-surface-highlight' : ''"
+                                    @click="form.assigneeId = member.member_id"
+                                >
+                                    <span class="block truncate" :title="member.username">{{ member.username }}</span>
+                                </li>
+                            </template>
+
+                            <template v-if="form.shouldReview" #second>
+                                <li
+                                    :class="form.reviewerId === null ? 'bg-surface-highlight' : ''"
+                                    @click="form.reviewerId = null"
+                                >
+                                    No reviewer
+                                </li>
+                                <li
+                                    v-for="member in members"
+                                    :key="member.member_id"
+                                    :class="member.member_id === form.reviewerId ? 'bg-surface-highlight' : ''"
+                                    @click="form.reviewerId = member.member_id"
+                                >
+                                    <span class="block truncate" :title="member.username">{{ member.username }}</span>
+                                </li>
+                            </template>
                         </DropdownMenu>
 
                         <DropdownMenu
-                            text="Due date | Review date"
+                            :text="dateText"
+                            :title="dateText"
+                            :menu-title="['Due date', 'Review date']"
                             :icon="CalendarDays"
                             :icon-size="ICON_SIZE"
                             :icon-stroke-width="ICON_STROKE"
                             :text-color="mutedColor"
                             :icon-color="mutedColor"
-                            variant="field"
+                            :hide-on-click="false"
+                            variant="columns"
                             open-class="bg-surface-highlight border-border-underline"
                         >
-                            <li v-for="date in placeholderDates" :key="date">{{ date }}</li>
+                            <!-- Placeholder until the date picker exists -->
+                            <template #first>
+                                <li v-for="date in placeholderDates" :key="date">{{ date }}</li>
+                            </template>
+
+                            <template v-if="form.shouldReview" #second>
+                                <li v-for="date in placeholderDates" :key="date">{{ date }}</li>
+                            </template>
                         </DropdownMenu>
                     </div>
                 </section>
