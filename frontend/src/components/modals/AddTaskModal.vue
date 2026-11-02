@@ -5,7 +5,7 @@ import { useTeamsStore } from '@/stores/teams'
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
-import { X, Flag, ChartNoAxesColumn, BicepsFlexed } from '@lucide/vue'
+import { X, Flag, ChartNoAxesColumn, BicepsFlexed, Layers, Plus, User, CalendarDays } from '@lucide/vue'
 import { TaskStatus, TaskPriority, TaskEffort } from '@/interfaces'
 import type { AllowedStatus, TaskCreate } from '@/interfaces'
 
@@ -43,6 +43,8 @@ const selectedTeam = computed(() => {
 })
 
 const mutedColor = 'var(--color-foreground-muted)'
+const ICON_SIZE = 20
+const ICON_STROKE = 2
 
 const statusOptions: Array<{ value: AllowedStatus; label: string; color: string }> = [
     { value: TaskStatus.BACKLOG, label: 'Backlog', color: mutedColor },
@@ -66,6 +68,10 @@ const effortOptions: Array<{ value: TaskEffort | null; label: string; color: str
     { value: TaskEffort.L, label: 'L', color: 'var(--color-priority-high)' },
     { value: TaskEffort.XL, label: 'XL', color: 'var(--color-priority-urgent)' },
 ]
+
+// Hard-coded placeholder data for the not-yet-functional dropdowns
+const placeholderPeople = ['Jane Doe', 'John Smith', 'Alex Novak']
+const placeholderDates = ['Today', 'Tomorrow', 'Next week']
 
 const selectedPriority = computed(() => {
     return priorityOptions.find((option) => option.value === form.value.priority)!
@@ -179,7 +185,8 @@ TODO:
                         <DropdownMenu
                             :text="selectedPriority.label"
                             :icon="Flag"
-                            :icon-size="16"
+                            :icon-size="ICON_SIZE"
+                            :icon-stroke-width="ICON_STROKE"
                             :hide-chevron="true"
                             :text-color="selectedPriority.color"
                             :icon-color="selectedPriority.color"
@@ -194,8 +201,8 @@ TODO:
                                 @click="form.priority = option.value"
                             >
                                 <Flag
-                                    :size="16"
-                                    :stroke-width="1.5"
+                                    :size="ICON_SIZE"
+                                    :stroke-width="ICON_STROKE"
                                     :color="option.color"
                                     aria-hidden="true"
                                 />
@@ -206,7 +213,8 @@ TODO:
                         <DropdownMenu
                             :text="selectedStatus.label"
                             :icon="ChartNoAxesColumn"
-                            :icon-size="16"
+                            :icon-size="ICON_SIZE"
+                            :icon-stroke-width="ICON_STROKE"
                             :hide-chevron="true"
                             :text-color="selectedStatus.color"
                             :icon-color="selectedStatus.color"
@@ -221,8 +229,8 @@ TODO:
                                 @click="form.status = option.value"
                             >
                                 <ChartNoAxesColumn
-                                    :size="16"
-                                    :stroke-width="1.5"
+                                    :size="ICON_SIZE"
+                                    :stroke-width="ICON_STROKE"
                                     :color="option.color"
                                     aria-hidden="true"
                                 />
@@ -233,7 +241,8 @@ TODO:
                         <DropdownMenu
                             :text="selectedEffort.label"
                             :icon="BicepsFlexed"
-                            :icon-size="16"
+                            :icon-size="ICON_SIZE"
+                            :icon-stroke-width="ICON_STROKE"
                             :hide-chevron="true"
                             :text-color="selectedEffort.color"
                             :icon-color="selectedEffort.color"
@@ -248,8 +257,8 @@ TODO:
                                 @click="form.effort = option.value"
                             >
                                 <BicepsFlexed
-                                    :size="16"
-                                    :stroke-width="1.5"
+                                    :size="ICON_SIZE"
+                                    :stroke-width="ICON_STROKE"
                                     :color="option.color"
                                     aria-hidden="true"
                                 />
@@ -258,15 +267,61 @@ TODO:
                         </DropdownMenu>
                     </div>
 
-                    <!-- Layers -->
-                    <div>
-
+                    <!-- Layers (placeholder, not implemented yet) -->
+                    <div class="mt-3 flex items-center gap-2">
+                        <button
+                            type="button"
+                            class="flex items-center gap-2 rounded-md bg-surface-raised px-2 py-1.5 text-base hover:bg-surface-highlight cursor-pointer"
+                        >
+                            <Layers
+                                :size="ICON_SIZE"
+                                :stroke-width="ICON_STROKE"
+                                :color="mutedColor"
+                                class="shrink-0"
+                                aria-hidden="true"
+                            />
+                            <span :style="{ color: mutedColor }">Layers</span>
+                        </button>
+                        <button
+                            type="button"
+                            aria-label="Add layer"
+                            class="rounded-md p-1.5 hover:bg-surface-highlight cursor-pointer"
+                        >
+                            <Plus
+                                :size="ICON_SIZE"
+                                :stroke-width="ICON_STROKE"
+                                color="var(--color-foreground-primary)"
+                                aria-hidden="true"
+                            />
+                        </button>
                     </div>
 
-                    <div>
-                        <!-- Assignee | Reviewer -->
+                    <div class="mt-3 grid grid-cols-2 gap-2">
+                        <DropdownMenu
+                            text="Assignee | Reviewer"
+                            :icon="User"
+                            :icon-size="ICON_SIZE"
+                            :icon-stroke-width="ICON_STROKE"
+                            :text-color="mutedColor"
+                            :icon-color="mutedColor"
+                            variant="field"
+                            open-class="bg-surface-highlight border-border-underline"
+                        >
+                            <li v-for="person in placeholderPeople" :key="person">{{ person }}</li>
+                        </DropdownMenu>
 
-                        <!-- Due date | Review date -->
+                        <DropdownMenu
+                            text="Due date | Review date"
+                            :icon="CalendarDays"
+                            :icon-size="ICON_SIZE"
+                            :icon-stroke-width="ICON_STROKE"
+                            :text-color="mutedColor"
+                            :icon-color="mutedColor"
+                            variant="field"
+                            open-class="bg-surface-highlight border-border-underline"
+                        >
+                            <li v-for="date in placeholderDates" :key="date">{{ date }}</li>
+                        </DropdownMenu>
                     </div>
                 </section>
 

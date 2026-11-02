@@ -54,7 +54,7 @@ resource planning, regulated accounting, payroll, or autonomous AI management.
 | --- | --- |
 | Team | Shared members, settings, and work |
 | Workspace | Selected Team or private work context |
-| Layer | Shared organization of work, with optional nesting and Milestone Mode |
+| Layer | Shared organization of work as a Project Layer or Sub-layer, with optional Milestone Mode |
 | Task | Smallest owned unit of executable work |
 | Scratchpad | Shared or private Markdown documents linked to work |
 | Time Entry | Billable or non-billable time recorded against a Task |
@@ -136,19 +136,29 @@ separately because Review can become the bottleneck.
 ### Layers
 
 Layers belong to one Workspace and organize its existing Tasks without separate boards.
-The initial hierarchy has two levels: root Layers can represent projects, while child
-Layers represent local tags or areas. Hierarchy determines placement, not a separate
-project/tag entity type. `#eshop/backend` and `#crm/backend` are distinct Layers.
+The UI calls a root Layer a **Project Layer** and its optional child a **Sub-layer**.
+Only one level of nesting is supported: a Sub-layer cannot have children. These names
+describe placement in one Layer model, not separate entity types. For example,
+`#eshop/backend` and `#crm/backend` are distinct Sub-layers.
 
-- Selecting a parent includes Tasks from its children, with each Task shown once.
-- Ordinary Layers support multi-selection. A Layer in Milestone Mode is selected alone
-    in the initial UI; this filter rule is separate from Task membership.
+- Selecting a Project Layer includes Tasks from its Sub-layers, with each Task shown
+    once. Parent inclusion is derived from the hierarchy and does not require duplicate
+    Task membership. A Task may belong to multiple Layers, including Sub-layers of
+    different Project Layers.
+- The Layer selector uses checkboxes for multi-selection: toggling a checkbox keeps
+    the selector open so more Layers can be selected. Clicking a Layer's row outside
+    its checkbox selects that Layer alone, applies the selection, and closes the selector.
+- Selecting multiple ordinary Layers at the same level shows Tasks matching any of
+    them. Selecting a Project Layer and one of its Sub-layers narrows that Project
+    Layer's selection to the selected Sub-layer. A Layer in Milestone Mode is selected
+    alone in the initial UI; this filter rule is separate from Task membership.
 - `See all tasks` includes Tasks in Layers with Milestone Mode. Their Layer badges
     remain visible; milestone-specific controls appear only on explicit selection.
 - Milestone Mode stays in the same Layer navigation, distinguished by color and an
     icon or text label, never color alone. No separate Milestones navigation is needed.
-- Archiving a Layer preserves its Tasks and history. Parent inclusion is derived from
-    the hierarchy rather than requiring duplicate Task membership in the parent.
+- Archiving a Project Layer also archives its Sub-layers. Archiving Layers preserves
+    their Tasks and history; it does not automatically archive Tasks, including Tasks
+    shared with other Layers. Explain this consequence before confirmation.
 
 ## 7. Coordination
 

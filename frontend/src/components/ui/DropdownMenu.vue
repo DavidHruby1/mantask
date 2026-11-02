@@ -18,7 +18,7 @@ interface DropdownMenuProps {
     disabled?: boolean
     class?: HTMLAttributes['class']
     openClass?: HTMLAttributes['class']
-    variant?: 'default' | 'icon'
+    variant?: 'default' | 'icon' | 'field'
 }
 
 const buttonVariants = cva('flex items-center gap-3 cursor-pointer', {
@@ -26,6 +26,11 @@ const buttonVariants = cva('flex items-center gap-3 cursor-pointer', {
         variant: {
             default: '',
             icon: 'gap-2 rounded-md bg-surface-raised px-2 py-1.5 text-base hover:bg-surface-highlight',
+            field: `
+                w-full gap-2 rounded-t-md rounded-b-none bg-surface-raised px-2 pb-1.5 pt-[calc(--spacing(1.5)+3px)] text-base
+                border-b-3 border-transparent hover:bg-surface-highlight
+                transition-[border-color,background] duration-100 ease-in-out
+            `,
         },
     },
     defaultVariants: {
