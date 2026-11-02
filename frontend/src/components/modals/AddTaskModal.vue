@@ -305,7 +305,7 @@ TODO:
                     <div class="mt-3 flex items-center gap-2">
                         <button
                             type="button"
-                            class="flex items-center gap-2 rounded-md bg-surface-raised px-2 py-1.5 text-base hover:bg-surface-highlight cursor-pointer"
+                            class="flex items-center gap-2 rounded-md bg-surface-raised px-2 py-1.5 text-base hover:bg-surface-raised-hover cursor-pointer"
                         >
                             <Layers
                                 :size="ICON_SIZE"
@@ -319,7 +319,7 @@ TODO:
                         <button
                             type="button"
                             aria-label="Add layer"
-                            class="rounded-md p-1.5 hover:bg-surface-highlight cursor-pointer"
+                            class="rounded-md p-1.5 hover:bg-surface-raised-hover cursor-pointer"
                         >
                             <Plus
                                 :size="ICON_SIZE"
