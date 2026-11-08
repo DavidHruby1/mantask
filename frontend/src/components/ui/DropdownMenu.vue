@@ -19,14 +19,14 @@ interface DropdownMenuProps {
     class?: HTMLAttributes['class']
     openClass?: HTMLAttributes['class']
     menuTitle?: string | [string, string]
-    variant?: 'default' | 'icon' | 'field' | 'columns'
+    variant?: 'default' | 'chip' | 'field' | 'columns'
 }
 
 const buttonVariants = cva('flex items-center gap-3 cursor-pointer', {
     variants: {
         variant: {
             default: '',
-            icon: 'gap-2 rounded-md bg-surface-raised px-2 py-1.5 text-base hover:bg-surface-raised-hover',
+            chip: 'gap-2 rounded-md bg-surface-raised px-2 py-1.5 text-base hover:bg-surface-raised-hover',
             field: `
                 w-full gap-2 rounded-t-md rounded-b-none bg-surface-raised px-2 pb-1.5 pt-[calc(--spacing(1.5)+3px)] text-base
                 border-b-3 border-transparent hover:bg-surface-raised-hover
@@ -132,8 +132,8 @@ function toggleDropdown() {
                 overflow-y-auto p-1 text-base text-foreground-primary
                 bg-surface-raised border border-border-raised rounded-lg shadow-lg shadow-black/25
                 [&_li]:rounded-md [&_li]:px-2 [&_li]:py-1.5 [&_li]:wrap-break-word
-                [&_li]:transition-colors [&_li:hover]:bg-surface-highlight
-                [&_li:focus-within]:bg-surface-highlight
+                [&_li]:transition-colors [&_li:hover]:bg-surface-raised-hover
+                [&_li:focus-within]:bg-surface-raised-hover
             "
             :class="{
                 'top-full mt-1': !opensUpward,
