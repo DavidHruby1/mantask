@@ -181,7 +181,6 @@ function onShouldReviewChange(shouldReview: boolean) {
 
 /**
 TODO:
-- [ ] Make layer picker
 - [ ] Download markdown editor library and create description section
     -> Make it right away with expand animation
 */
@@ -235,14 +234,14 @@ TODO:
                             :hide-chevron="true"
                             :text-color="selectedPriority.color"
                             :icon-color="selectedPriority.color"
-                            variant="icon"
-                            open-class="bg-surface-highlight"
+                            variant="chip"
+                            open-class="bg-surface-raised-hover"
                         >
                             <li
                                 v-for="option in priorityOptions"
                                 :key="option.label"
                                 class="flex items-center gap-2"
-                                :class="option.value === form.priority ? 'bg-surface-highlight' : ''"
+                                :class="option.value === form.priority ? 'bg-surface-raised-hover' : ''"
                                 @click="form.priority = option.value"
                             >
                                 <Flag
@@ -263,14 +262,14 @@ TODO:
                             :hide-chevron="true"
                             :text-color="selectedStatus.color"
                             :icon-color="selectedStatus.color"
-                            variant="icon"
-                            open-class="bg-surface-highlight"
+                            variant="chip"
+                            open-class="bg-surface-raised-hover"
                         >
                             <li
                                 v-for="option in statusOptions"
                                 :key="option.value"
                                 class="flex items-center gap-2"
-                                :class="option.value === form.status ? 'bg-surface-highlight' : ''"
+                                :class="option.value === form.status ? 'bg-surface-raised-hover' : ''"
                                 @click="form.status = option.value"
                             >
                                 <ChartNoAxesColumn
@@ -291,14 +290,14 @@ TODO:
                             :hide-chevron="true"
                             :text-color="selectedEffort.color"
                             :icon-color="selectedEffort.color"
-                            variant="icon"
-                            open-class="bg-surface-highlight"
+                            variant="chip"
+                            open-class="bg-surface-raised-hover"
                         >
                             <li
                                 v-for="option in effortOptions"
                                 :key="option.label"
                                 class="flex items-center gap-2"
-                                :class="option.value === form.effort ? 'bg-surface-highlight' : ''"
+                                :class="option.value === form.effort ? 'bg-surface-raised-hover' : ''"
                                 @click="form.effort = option.value"
                             >
                                 <BicepsFlexed
@@ -314,9 +313,9 @@ TODO:
 
                     <!-- Layers (placeholder, not implemented yet) -->
                     <div class="mt-3 flex items-center gap-2">
-                        <button
-                            type="button"
-                            class="flex items-center gap-2 rounded-md bg-surface-raised px-2 py-1.5 text-base hover:bg-surface-raised-hover cursor-pointer"
+                        <div
+                            class="flex items-center gap-2 rounded-md bg-surface-raised px-2 py-1.5
+                            text-base cursor-default"
                         >
                             <Layers
                                 :size="ICON_SIZE"
@@ -326,19 +325,26 @@ TODO:
                                 aria-hidden="true"
                             />
                             <span :style="{ color: mutedColor }">Layers</span>
-                        </button>
-                        <button
-                            type="button"
-                            aria-label="Add layer"
-                            class="rounded-md p-1.5 hover:bg-surface-raised-hover cursor-pointer"
+                        </div>
+                        <DropdownMenu
+                            text="Add layer"
+                            variant='chip'
+                            class="bg-transparent"
+                            :iconOnly="true"
+                            :hideChevron="true"
+                            :icon="Plus"
+                            iconColor="var(--color-foreground-primary)"
+                            :iconSize="ICON_SIZE"
+                            :iconStrokeWidth="3"
                         >
-                            <Plus
-                                :size="ICON_SIZE"
-                                :stroke-width="ICON_STROKE"
-                                color="var(--color-foreground-primary)"
-                                aria-hidden="true"
-                            />
-                        </button>
+                            <!--
+                            New layer table needed. Will be applied later, now hardcoded
+                            -->
+                            <li>Layer 1</li>
+                            <li>Layer 2</li>
+                            <li>Layer 3</li>
+                            <li>Layer 4</li>
+                        </DropdownMenu>
                     </div>
 
                     <Switch
@@ -360,11 +366,11 @@ TODO:
                             :icon-color="mutedColor"
                             :hide-on-click="false"
                             variant="columns"
-                            open-class="bg-surface-highlight border-border-underline"
+                            open-class="bg-surface-raised-hover border-border-underline"
                         >
                             <template #first>
                                 <li
-                                    :class="form.assigneeId === null ? 'bg-surface-highlight' : ''"
+                                    :class="form.assigneeId === null ? 'bg-surface-raised-hover' : ''"
                                     @click="form.assigneeId = null"
                                 >
                                     Unassigned
@@ -372,7 +378,7 @@ TODO:
                                 <li
                                     v-for="member in members"
                                     :key="member.member_id"
-                                    :class="member.member_id === form.assigneeId ? 'bg-surface-highlight' : ''"
+                                    :class="member.member_id === form.assigneeId ? 'bg-surface-raised-hover' : ''"
                                     @click="form.assigneeId = member.member_id"
                                 >
                                     <span class="block truncate" :title="member.username">{{ member.username }}</span>
@@ -381,7 +387,7 @@ TODO:
 
                             <template v-if="form.shouldReview" #second>
                                 <li
-                                    :class="form.reviewerId === null ? 'bg-surface-highlight' : ''"
+                                    :class="form.reviewerId === null ? 'bg-surface-raised-hover' : ''"
                                     @click="form.reviewerId = null"
                                 >
                                     No reviewer
@@ -389,7 +395,7 @@ TODO:
                                 <li
                                     v-for="member in members"
                                     :key="member.member_id"
-                                    :class="member.member_id === form.reviewerId ? 'bg-surface-highlight' : ''"
+                                    :class="member.member_id === form.reviewerId ? 'bg-surface-raised-hover' : ''"
                                     @click="form.reviewerId = member.member_id; formErrors.reviewer = ''"
                                 >
                                     <span class="block truncate" :title="member.username">{{ member.username }}</span>
@@ -408,7 +414,7 @@ TODO:
                             :icon-color="mutedColor"
                             :hide-on-click="false"
                             variant="columns"
-                            open-class="bg-surface-highlight border-border-underline"
+                            open-class="bg-surface-raised-hover border-border-underline"
                         >
                             <!-- Native pickers for now, custom date picker comes later -->
                             <template #first>
