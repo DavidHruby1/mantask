@@ -196,13 +196,13 @@ TODO:
             role="dialog"
             aria-modal="true"
             aria-labelledby="add-task-title"
-            class="w-[54vw] bg-surface-modal mt-32 border border-border-modal shadow-lg rounded-lg"
+            class="w-[50vw] bg-surface-modal mt-32 border border-border-modal shadow-xl rounded-lg"
         >
             <form
                 class="flex h-full flex-col"
                 @submit.prevent="onCreateTask"
             >
-                <header class="flex items-center gap-1 text-foreground-primary p-2">
+                <header class="flex items-center gap-1 text-foreground-primary p-3">
                     <span class="rounded-md border border-border-default px-2 py-1.5 text-base font-semibold leading-none [text-box:trim-both_cap_alphabetic]">{{ selectedTeam }}</span>
                     <ChevronRight
                         :size="16"
@@ -212,9 +212,9 @@ TODO:
                         aria-hidden="true"
                     />
                     <h2 class="text-accent-foreground leading-none [text-box:trim-both_cap_alphabetic]">New task</h2>
-                    <button type="button" class="ml-auto">
+                    <button type="button" class="ml-auto flex">
                         <X
-                            :size="ICON_SIZE"
+                            :size="24"
                             :stroke-width="ICON_STROKE"
                             color="var(--color-foreground-primary)"
                             class="shrink-0 cursor-pointer"
@@ -223,7 +223,7 @@ TODO:
                     </button>
                 </header>
 
-                <section class="px-2" aria-label="Task details">
+                <section class="px-3" aria-label="Task details">
                     <Input
                         v-model="form.title"
                         variant="transparent"
@@ -233,14 +233,25 @@ TODO:
                     />
                 </section>
 
-                <section class="min-h-0 px-2 py-2" aria-label="Description">
-                    <p class="text-base text-foreground-placeholder">Add description…</p>
+                <section class="min-h-0 px-3 py-2" aria-label="Description">
+                    <textarea
+                        v-model="form.description"
+                        rows="3"
+                        placeholder="Add description…"
+                        aria-label="Description"
+                        class="
+                            block field-sizing-content min-h-[3lh] max-h-[8lh] w-full
+                            resize-none overflow-y-auto bg-transparent text-base text-foreground-primary
+                            outline-none placeholder:text-foreground-placeholder
+                        "
+                        @input="formErrors.description = ''"
+                    ></textarea>
                     <p v-if="formErrors.description" class="mt-1 text-sm text-red-700">
                         {{ formErrors.description }}
                     </p>
                 </section>
 
-                <section class="px-2 py-2" aria-label="Task properties">
+                <section class="px-3 py-2" aria-label="Task properties">
                     <div class="grid grid-cols-[auto_1fr_1fr] items-center gap-2">
                         <Switch
                             v-model="form.shouldReview"
@@ -459,7 +470,7 @@ TODO:
                 </section>
 
                 <footer class="
-                    flex justify-end gap-2 mt-auto text-foreground-primary bg-surface-raised p-2
+                    flex justify-end gap-2 mt-auto text-foreground-primary bg-surface-raised p-3
                     rounded-b-lg border-t border-border-modal
                 ">
                     <p v-if="formError" class="mr-auto self-center text-sm text-red-700" role="alert">
