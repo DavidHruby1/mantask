@@ -81,6 +81,11 @@
     background-attachment: fixed;
 }
 
+/* Global density: 1rem = 14.4px. Scales all rem-based Tailwind sizes. */
+html {
+    font-size: 90%;
+}
+
 body {
     @apply bg-body font-sans;
 }

@@ -48,7 +48,7 @@ const selectedTeam = computed(() => {
 })
 
 const mutedColor = 'var(--color-foreground-muted)'
-const ICON_SIZE = 18
+const ICON_SIZE = 16
 const ICON_STROKE = 2
 
 const statusOptions: Array<{ value: AllowedStatus; label: string; color: string }> = [
@@ -244,7 +244,7 @@ TODO:
                         placeholder="Add description…"
                         aria-label="Description"
                         class="
-                            block field-sizing-content min-h-[3lh] max-h-[8lh] w-full
+                            block field-sizing-content min-h-[3lh] max-h-[7lh] w-full
                             resize-none overflow-y-auto bg-transparent text-base text-foreground-primary
                             outline-none placeholder:text-foreground-placeholder
                         "
@@ -457,7 +457,7 @@ TODO:
                             :icon-stroke-width="ICON_STROKE"
                             :icon-color="mutedColor"
                             :icon-only="true"
-                            class="py-[9px]"
+                            class="h-9"
                             :hide-chevron="true"
                             variant="chip"
                             open-class="bg-surface-raised-hover"
@@ -474,7 +474,7 @@ TODO:
                 </section>
 
                 <footer class="
-                    flex justify-end gap-2 mt-auto text-foreground-primary bg-surface-raised p-3
+                    flex justify-end gap-2 mt-auto text-foreground-primary bg-surface-raised px-3 py-2
                     rounded-b-lg border-t border-border-modal
                 ">
                     <p v-if="formError" class="mr-auto self-center text-sm text-red-700" role="alert">

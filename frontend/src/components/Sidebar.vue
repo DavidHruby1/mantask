@@ -101,7 +101,7 @@ async function logout() {
         >
             <component
                 :is="collapsed ? PanelLeftOpen : PanelLeftClose"
-                :size="24"
+                :size="20"
                 :stroke-width="1.5"
                 color="var(--color-foreground-primary)"
                 class="shrink-0"
@@ -148,7 +148,7 @@ async function logout() {
                 @click="emit('add-task', null)"
             >
                 <CirclePlus
-                    :size="24"
+                    :size="20"
                     :stroke-width="1.5"
                     color="var(--color-foreground-primary)"
                     class="shrink-0"
@@ -178,7 +178,7 @@ async function logout() {
             >
                 <component
                     :is="item.icon"
-                    :size="24"
+                    :size="20"
                     :stroke-width="1.5"
                     class="shrink-0"
                     aria-hidden="true"
@@ -198,7 +198,7 @@ async function logout() {
                 @click="logout"
             >
                 <Power
-                    :size="24"
+                    :size="20"
                     :stroke-width="1.5"
                     color="var(--color-foreground-primary)"
                     class="shrink-0"

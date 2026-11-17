@@ -179,7 +179,7 @@ watch(selectedTeamId, async (teamId) => {
                             placeholder="Search tasks here..."
                         />
                         <Search
-                            :size="22"
+                            :size="20"
                             :stroke-width="1.75"
                             color="var(--color-foreground-on-light-muted)"
                             class="
@@ -218,13 +218,13 @@ watch(selectedTeamId, async (teamId) => {
                     >
                         <MoveUp
                             v-if="isSortAscending"
-                            :size="24"
+                            :size="20"
                             :stroke-width="2"
                             class="shrink-0 cursor-pointer"
                         />
                         <MoveDown
                             v-else
-                            :size="24"
+                            :size="20"
                             :stroke-width="2"
                             class="shrink-0 cursor-pointer"
                         />
@@ -234,7 +234,7 @@ watch(selectedTeamId, async (teamId) => {
                         type="button"
                     >
                         <Funnel
-                            :size="24"
+                            :size="20"
                             :stroke-width="2"
                             class="shrink-0 cursor-pointer"
                         />
