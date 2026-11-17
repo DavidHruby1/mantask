@@ -1,7 +1,7 @@
 # Mantask Product Requirements Document
 
 **Status:** Product direction | **Audience:** Self-hosted delivery teams with 2-15
-members | **Updated:** 2026-09-12
+members | **Updated:** 2026-11-15
 
 ## 1. Product
 
@@ -123,6 +123,29 @@ converted into hours, dates, or graphical bar lengths.
 A Task has one assignee. Review-required work must have one reviewer before entering
 Review. Other work may move directly from In progress to Done.
 
+### Markdown Fields
+
+Markdown fields, such as the Task description, use one shared component with two
+modes. It is not a WYSIWYG editor.
+
+- **View mode (default):** rendered Markdown in a dark panel. A pencil button in the
+  top-right corner switches to edit mode.
+- **Edit mode:** the panel expands and shows the raw Markdown source in a plain text
+  editor. Leaving edit mode returns to the rendered view.
+- **Toolbar:** a formatting toolbar above the editor lets users who do not know
+  Markdown apply bold, italic, heading, bullet list, checklist, link, and code by
+  wrapping or prefixing the selected text. Common shortcuts such as Ctrl+B and
+  Ctrl+I work too (via the `hotkey` attribute of the toolbar buttons).
+- **Safety:** rendered HTML is always sanitized, because Team members see each
+  other's content.
+
+Implementation direction: `markdown-it` for rendering, `DOMPurify` for sanitizing,
+`@tailwindcss/typography` for styling, and GitHub's `@github/markdown-toolbar-element`
+for the toolbar. The editor starts as a `<textarea>` controlled by that toolbar web
+component; Vue must treat `markdown-toolbar` and `md-*` tags as custom elements. It may be replaced by CodeMirror 6 later for syntax
+highlighting without changing the component's interface. Heavy editors such as
+Tiptap, Milkdown, and md-editor-v3 are out of scope.
+
 ### Work-In-Progress
 
 WIP counts In progress Tasks per assignee. Teams configure one shared limit:
@@ -174,9 +197,19 @@ Review Feedback fixes the current Task. A Debrief changes future team behavior.
 
 ### Action-Only Inbox
 
-Inbox contains only required actions: assignments, reviews, Blocker responses,
+Inbox contains only required actions: assignments, Task Pings, reviews, Blocker responses,
 Debriefs, and significant reopened work. Informational events belong to activity.
 Completing the underlying action resolves the Inbox item automatically.
+
+### Task Ping
+
+A Team member can ping a Task's assignee to signal that the Task is a priority and
+needs their attention, for example when assigned work has not been started.
+
+- The assignee receives a Ping in their Inbox linked to the Task, with the sender
+  visible, so they know which work they should start or resume.
+- A Ping communicates urgency without automatically changing the Task's status or
+  priority field. Starting or resuming work follows the normal workflow rules.
 
 ### Blocker Handshake
 
@@ -341,7 +374,7 @@ Later users join by invitation; public registration remains disabled.
 
 1. **Core:** bootstrap, Teams, private Workspace, Kanban, Tasks, real Layer identities,
     multi-Layer membership, shallow hierarchy, filtering, WIP, and Review.
-2. **Coordination:** Review Feedback, Inbox, Blocker Handshake, and Worklog.
+2. **Coordination:** Review Feedback, Inbox, Task Ping, Blocker Handshake, and Worklog.
 3. **Planning:** Milestone Mode and progress first; Task dependency controls before
     their graph view; Scratchpad planning and Task conversion. No scheduling engine.
 4. **Time and learning:** planned hours, Time Entries, Timesheets, CSV export,
