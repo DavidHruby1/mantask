@@ -48,7 +48,7 @@ const selectedTeam = computed(() => {
 })
 
 const mutedColor = 'var(--color-foreground-muted)'
-const ICON_SIZE = 20
+const ICON_SIZE = 18
 const ICON_STROKE = 2
 
 const statusOptions: Array<{ value: AllowedStatus; label: string; color: string }> = [
@@ -202,24 +202,27 @@ TODO:
                 class="flex h-full flex-col"
                 @submit.prevent="onCreateTask"
             >
-                <header class="flex items-center gap-1 text-foreground-primary p-3">
-                    <span class="rounded-md border border-border-default px-2 py-1.5 text-base font-semibold leading-none [text-box:trim-both_cap_alphabetic]">{{ selectedTeam }}</span>
+                <header class="flex items-center gap-1.5 px-3 pt-3 pb-2 text-base text-foreground-primary">
+                    <span class="rounded-md border border-border-default px-2 py-1.5 font-medium leading-none [text-box:trim-both_cap_alphabetic]">{{ selectedTeam }}</span>
                     <ChevronRight
                         :size="16"
                         :stroke-width="ICON_STROKE"
-                        color="var(--color-accent-foreground)"
+                        :color="mutedColor"
                         class="shrink-0"
                         aria-hidden="true"
                     />
-                    <h2 class="text-accent-foreground leading-none [text-box:trim-both_cap_alphabetic]">New task</h2>
-                    <button type="button" class="ml-auto flex">
-                        <X
-                            :size="24"
-                            :stroke-width="ICON_STROKE"
-                            color="var(--color-foreground-primary)"
-                            class="shrink-0 cursor-pointer"
-                            @click="$emit('close-add-task-modal')"
-                        />
+                    <h2 id="add-task-title" class="text-accent-foreground leading-none [text-box:trim-both_cap_alphabetic]">New task</h2>
+                    <button
+                        type="button"
+                        aria-label="Close"
+                        class="
+                            ml-auto flex size-7 cursor-pointer items-center justify-center rounded-md
+                            text-foreground-muted transition-colors
+                            hover:bg-surface-raised-hover hover:text-foreground-primary
+                        "
+                        @click="$emit('close-add-task-modal')"
+                    >
+                        <X :size="20" :stroke-width="ICON_STROKE" aria-hidden="true" />
                     </button>
                 </header>
 
@@ -227,13 +230,14 @@ TODO:
                     <Input
                         v-model="form.title"
                         variant="transparent"
+                        class="border-b-0 text-2xl"
                         placeholder="Task title"
                         :error="formErrors.title"
                         @update:model-value="formErrors.title = ''"
                     />
                 </section>
 
-                <section class="min-h-0 px-3 py-2" aria-label="Description">
+                <section class="min-h-0 px-3 pt-1 pb-2" aria-label="Description">
                     <textarea
                         v-model="form.description"
                         rows="3"
@@ -251,7 +255,7 @@ TODO:
                     </p>
                 </section>
 
-                <section class="px-3 py-2" aria-label="Task properties">
+                <section class="px-3 pb-3" aria-label="Task properties">
                     <div class="grid grid-cols-[auto_1fr_1fr] items-center gap-2">
                         <Switch
                             v-model="form.shouldReview"
@@ -453,7 +457,7 @@ TODO:
                             :icon-stroke-width="ICON_STROKE"
                             :icon-color="mutedColor"
                             :icon-only="true"
-                            class="py-2"
+                            class="py-[9px]"
                             :hide-chevron="true"
                             variant="chip"
                             open-class="bg-surface-raised-hover"
