@@ -30,9 +30,12 @@
     --color-surface-raised-hover: #383A40;
     --color-surface-subtle: rgba(255, 255, 255, 0.06);
 
-    --color-sidebar-start: #2d3b4e;
-    --color-sidebar-end: #171F2A;
-    --color-sidebar-highlight: #354A62;
+    /* Accent: steel blue, the only brand color. */
+    --color-accent-strong: #4a6489;
+    --color-accent: #354A62;
+    --color-accent-muted: #2d3b4e;
+    --color-accent-deep: #171F2A;
+    --color-accent-foreground: #8FA6C4;
 
     --color-foreground-primary: rgba(235, 237, 242, 1);
     --color-foreground-secondary: rgba(235, 237, 242, 0.8);
@@ -45,7 +48,7 @@
 
     --color-border-default: rgba(235, 237, 242, 0.18);
     --color-border-focus: rgba(235, 237, 242, 0.28);
-    --color-border-underline: var(--color-steel);
+    --color-border-underline: var(--color-accent-strong);
     --color-border-raised: rgba(154, 161, 174, 0.18);
     --color-border-modal: rgb(255 255 255 / 12%);
 
@@ -54,15 +57,14 @@
     --color-yellow: #facc15;
     --color-orange: #fb923c;
     --color-red: #dc2626;
-    --color-steel: #4a6489;
 
     /* Single focus/active accent for the whole app (keyboard focus ring, input underline). */
     --color-focus: var(--color-foreground-muted);
 
     --background-image-sidebar-gradient: linear-gradient(
         195deg,
-        var(--color-sidebar-start) 0%,
-        var(--color-sidebar-end) 100%
+        var(--color-accent-muted) 0%,
+        var(--color-accent-deep) 100%
     );
 }
 

@@ -121,9 +121,9 @@ async function logout() {
             icon-color="var(--color-foreground-primary)"
             class="
                 w-full mt-2 rounded-lg py-1.5 px-2 text-foreground-primary
-                hover:bg-sidebar-highlight focus-visible:bg-sidebar-highlight
+                hover:bg-accent focus-visible:bg-accent
             "
-            open-class="bg-sidebar-highlight"
+            open-class="bg-accent"
         >
             <li
                 v-for="team in activeTeams"
@@ -143,7 +143,7 @@ async function logout() {
                 aria-label="Add task"
                 class="
                     w-full flex items-center gap-3 rounded-lg py-1.5 px-2 overflow-hidden
-                    hover:bg-sidebar-highlight focus-visible:bg-sidebar-highlight active:bg-sidebar-highlight
+                    hover:bg-accent focus-visible:bg-accent active:bg-accent
                 "
                 @click="emit('add-task', null)"
             >
@@ -168,10 +168,10 @@ async function logout() {
                 :aria-label="item.label"
                 class="
                     w-full flex items-center gap-3 rounded-lg py-1.5 px-2 overflow-hidden
-                    text-foreground-primary hover:bg-sidebar-highlight focus-visible:bg-sidebar-highlight
+                    text-foreground-primary hover:bg-accent focus-visible:bg-accent
                 "
                 :class="{
-                    'bg-sidebar-highlight': selectedNavItem === item.id,
+                    'bg-accent': selectedNavItem === item.id,
                     'mt-auto': item.id === 5,
                 }"
                 @click="selectedNavItem = item.id"
@@ -193,7 +193,7 @@ async function logout() {
                 aria-label="Logout"
                 class="
                     w-full flex items-center gap-3 rounded-lg mb-2 py-1.5 px-2 overflow-hidden
-                    hover:bg-sidebar-highlight focus-visible:bg-sidebar-highlight
+                    hover:bg-accent focus-visible:bg-accent
                 "
                 @click="logout"
             >

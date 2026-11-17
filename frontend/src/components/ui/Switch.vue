@@ -29,7 +29,7 @@ const checked = defineModel<boolean>({ default: false })
     >
         <span
             class="relative h-6 w-11 shrink-0 rounded-md shadow-sm shadow-black/30 inset-ring inset-ring-border-raised transition-colors duration-100"
-            :class="checked ? 'bg-steel' : 'bg-surface-highlight'"
+            :class="checked ? 'bg-accent-strong' : 'bg-surface-highlight'"
         >
             <span
                 class="absolute top-1 left-1 size-4 rounded-sm bg-foreground-primary shadow-sm shadow-black/30 transition-transform duration-100"
