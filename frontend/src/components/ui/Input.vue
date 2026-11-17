@@ -41,14 +41,14 @@ const inputVariants = cva(
             },
             variant: {
                 default: `
-                    bg-surface-field text-foreground-secondary
+                    bg-surface-field text-foreground-secondary outline-none
                     border-1 border-border-default rounded-lg
                     placeholder:text-foreground-placeholder
                     focus-visible:bg-surface-field-focus
                     focus-visible:placeholder:text-foreground-placeholder-focus
                 `,
                 transparent: `
-                    px-0 pb-1 text-3xl font-semibold text-foreground-primary outline-none
+                    px-0 py-1 text-3xl font-semibold text-foreground-primary outline-none
                     rounded-none border-0 border-b-3 border-transparent
                     placeholder:text-foreground-placeholder placeholder:font-semibold
                     focus-visible:border-border-underline
@@ -76,7 +76,7 @@ const togglePasswordVisibility = () => {
 </script>
 
 <template>
-    <span class="relative w-full">
+    <div class="relative w-full">
         <input
             v-model="inputModel"
             v-bind="$attrs"
@@ -124,7 +124,7 @@ const togglePasswordVisibility = () => {
         <p v-if="props.error" class="w-full text-sm text-red-700">
             {{ props.error }}
         </p>
-    </span>
+    </div>
 </template>
 
 <style scoped>

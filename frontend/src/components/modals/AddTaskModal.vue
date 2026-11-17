@@ -6,7 +6,7 @@ import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import Switch from '@/components/ui/Switch.vue'
-import { X, Flag, ChartNoAxesColumn, BicepsFlexed, Layers, Plus, User, CalendarDays } from '@lucide/vue'
+import { X, Flag, ChartNoAxesColumn, BicepsFlexed, Layers, User, CalendarDays, ChevronRight } from '@lucide/vue'
 import { TaskStatus, TaskPriority, TaskEffort } from '@/interfaces'
 import type { AllowedStatus, FormErrors, TaskCreate } from '@/interfaces'
 import { todayIsoDate, validateTaskForm } from '@/utils/validation'
@@ -189,26 +189,33 @@ TODO:
 <template>
     <div
         role="overlay"
-        class="fixed inset-0 z-50 grid place-items-center backdrop-blur-xs bg-black/40 shadow-lg"
+        class="fixed inset-0 z-50 grid justify-items-center items-start backdrop-blur-xs bg-black/40 shadow-lg"
         @click.self="$emit('close-add-task-modal')"
     >
         <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="add-task-title"
-            class="h-140 w-180 bg-surface-modal border border-border-modal shadow-lg rounded-lg"
+            class="w-[54vw] bg-surface-modal mt-32 border border-border-modal shadow-lg rounded-lg"
         >
             <form
                 class="flex h-full flex-col"
                 @submit.prevent="onCreateTask"
             >
-                <header class="flex items-center justify-between text-foreground-primary p-2">
-                    <span class="-mt-1 text-md font-semibold">{{ selectedTeam }}</span>
-                    <h2 class="-mt-1">&nbsp;> New task</h2>
+                <header class="flex items-center gap-1 text-foreground-primary p-2">
+                    <span class="rounded-md border border-border-default px-2 py-1.5 text-base font-semibold leading-none [text-box:trim-both_cap_alphabetic]">{{ selectedTeam }}</span>
+                    <ChevronRight
+                        :size="16"
+                        :stroke-width="ICON_STROKE"
+                        color="var(--color-accent-foreground)"
+                        class="shrink-0"
+                        aria-hidden="true"
+                    />
+                    <h2 class="text-accent-foreground leading-none [text-box:trim-both_cap_alphabetic]">New task</h2>
                     <button type="button" class="ml-auto">
                         <X
-                            :size="24"
-                            :stroke-width="1.5"
+                            :size="ICON_SIZE"
+                            :stroke-width="ICON_STROKE"
                             color="var(--color-foreground-primary)"
                             class="shrink-0 cursor-pointer"
                             @click="$emit('close-add-task-modal')"
@@ -220,12 +227,129 @@ TODO:
                     <Input
                         v-model="form.title"
                         variant="transparent"
-                        placeholder="Add title"
+                        placeholder="Task title"
                         :error="formErrors.title"
                         @update:model-value="formErrors.title = ''"
                     />
+                </section>
 
-                    <div class="mt-3 flex items-center gap-2">
+                <section class="min-h-0 px-2 py-2" aria-label="Description">
+                    <p class="text-base text-foreground-placeholder">Add description…</p>
+                    <p v-if="formErrors.description" class="mt-1 text-sm text-red-700">
+                        {{ formErrors.description }}
+                    </p>
+                </section>
+
+                <section class="px-2 py-2" aria-label="Task properties">
+                    <div class="grid grid-cols-[auto_1fr_1fr] items-center gap-2">
+                        <Switch
+                            v-model="form.shouldReview"
+                            title="Should review"
+                            aria-label="Should review"
+                            @update:model-value="onShouldReviewChange"
+                        />
+
+                        <DropdownMenu
+                            :text="peopleText"
+                            :title="peopleText"
+                            :menu-title="['Assignee', 'Reviewer']"
+                            :icon="User"
+                            :icon-size="ICON_SIZE"
+                            :icon-stroke-width="ICON_STROKE"
+                            :text-color="mutedColor"
+                            :icon-color="mutedColor"
+                            :hide-on-click="false"
+                            variant="columns"
+                            open-class="bg-surface-raised-hover"
+                        >
+                            <template #first>
+                                <li
+                                    :class="form.assigneeId === null ? 'bg-surface-raised-hover' : ''"
+                                    @click="form.assigneeId = null"
+                                >
+                                    Unassigned
+                                </li>
+                                <li
+                                    v-for="member in members"
+                                    :key="member.member_id"
+                                    :class="member.member_id === form.assigneeId ? 'bg-surface-raised-hover' : ''"
+                                    @click="form.assigneeId = member.member_id"
+                                >
+                                    <span class="block truncate" :title="member.username">{{ member.username }}</span>
+                                </li>
+                            </template>
+
+                            <template v-if="form.shouldReview" #second>
+                                <li
+                                    :class="form.reviewerId === null ? 'bg-surface-raised-hover' : ''"
+                                    @click="form.reviewerId = null"
+                                >
+                                    No reviewer
+                                </li>
+                                <li
+                                    v-for="member in members"
+                                    :key="member.member_id"
+                                    :class="member.member_id === form.reviewerId ? 'bg-surface-raised-hover' : ''"
+                                    @click="form.reviewerId = member.member_id; formErrors.reviewer = ''"
+                                >
+                                    <span class="block truncate" :title="member.username">{{ member.username }}</span>
+                                </li>
+                            </template>
+                        </DropdownMenu>
+
+                        <DropdownMenu
+                            :text="dateText"
+                            :title="dateText"
+                            :menu-title="['Due date', 'Review date']"
+                            :icon="CalendarDays"
+                            :icon-size="ICON_SIZE"
+                            :icon-stroke-width="ICON_STROKE"
+                            :text-color="mutedColor"
+                            :icon-color="mutedColor"
+                            :hide-on-click="false"
+                            variant="columns"
+                            open-class="bg-surface-raised-hover"
+                        >
+                            <!-- Native pickers for now, custom date picker comes later -->
+                            <template #first>
+                                <li>
+                                    <input
+                                        v-model="form.dueDate"
+                                        type="date"
+                                        @change="formErrors.dueDate = ''"
+                                        :min="todayIsoDate()"
+                                        aria-label="Due date"
+                                        class="w-full bg-transparent text-foreground-primary scheme-dark outline-none"
+                                    />
+                                </li>
+                            </template>
+
+                            <template v-if="form.shouldReview" #second>
+                                <li>
+                                    <input
+                                        v-model="form.reviewDate"
+                                        type="date"
+                                        @change="formErrors.reviewDate = ''"
+                                        :min="todayIsoDate()"
+                                        aria-label="Review date"
+                                        class="w-full bg-transparent text-foreground-primary scheme-dark outline-none"
+                                    />
+                                </li>
+                            </template>
+                        </DropdownMenu>
+
+                        <p v-if="formErrors.reviewer" class="col-start-2 text-sm text-red-700">
+                            {{ formErrors.reviewer }}
+                        </p>
+                        <p
+                            v-if="formErrors.dueDate || formErrors.reviewDate"
+                            class="col-start-3 text-sm text-red-700"
+                        >
+                            {{ formErrors.dueDate || formErrors.reviewDate }}
+                        </p>
+                    </div>
+
+                    <div class="mt-2 flex items-center gap-2">
                         <DropdownMenu
                             :text="selectedPriority.label"
                             :icon="Flag"
@@ -309,33 +433,19 @@ TODO:
                                 <span :style="{ color: option.color }">{{ option.label }}</span>
                             </li>
                         </DropdownMenu>
-                    </div>
 
-                    <!-- Layers (placeholder, not implemented yet) -->
-                    <div class="mt-3 flex items-center gap-2">
-                        <div
-                            class="flex items-center gap-2 rounded-md bg-surface-raised px-2 py-1.5
-                            text-base cursor-default"
-                        >
-                            <Layers
-                                :size="ICON_SIZE"
-                                :stroke-width="ICON_STROKE"
-                                :color="mutedColor"
-                                class="shrink-0"
-                                aria-hidden="true"
-                            />
-                            <span :style="{ color: mutedColor }">Layers</span>
-                        </div>
+                        <!-- Layers (placeholder, not implemented yet) -->
                         <DropdownMenu
-                            text="Add layer"
-                            variant='chip'
-                            class="bg-transparent"
-                            :iconOnly="true"
-                            :hideChevron="true"
-                            :icon="Plus"
-                            iconColor="var(--color-foreground-primary)"
-                            :iconSize="ICON_SIZE"
-                            :iconStrokeWidth="3"
+                            text="Layers"
+                            :icon="Layers"
+                            :icon-size="ICON_SIZE"
+                            :icon-stroke-width="ICON_STROKE"
+                            :icon-color="mutedColor"
+                            :icon-only="true"
+                            class="py-2"
+                            :hide-chevron="true"
+                            variant="chip"
+                            open-class="bg-surface-raised-hover"
                         >
                             <!--
                             New layer table needed. Will be applied later, now hardcoded
@@ -346,122 +456,6 @@ TODO:
                             <li>Layer 4</li>
                         </DropdownMenu>
                     </div>
-
-                    <Switch
-                        v-model="form.shouldReview"
-                        label="Should review"
-                        class="mt-3"
-                        @update:model-value="onShouldReviewChange"
-                    />
-
-                    <div class="mt-3 grid grid-cols-2 gap-2">
-                        <DropdownMenu
-                            :text="peopleText"
-                            :title="peopleText"
-                            :menu-title="['Assignee', 'Reviewer']"
-                            :icon="User"
-                            :icon-size="ICON_SIZE"
-                            :icon-stroke-width="ICON_STROKE"
-                            :text-color="mutedColor"
-                            :icon-color="mutedColor"
-                            :hide-on-click="false"
-                            variant="columns"
-                            open-class="bg-surface-raised-hover border-border-underline"
-                        >
-                            <template #first>
-                                <li
-                                    :class="form.assigneeId === null ? 'bg-surface-raised-hover' : ''"
-                                    @click="form.assigneeId = null"
-                                >
-                                    Unassigned
-                                </li>
-                                <li
-                                    v-for="member in members"
-                                    :key="member.member_id"
-                                    :class="member.member_id === form.assigneeId ? 'bg-surface-raised-hover' : ''"
-                                    @click="form.assigneeId = member.member_id"
-                                >
-                                    <span class="block truncate" :title="member.username">{{ member.username }}</span>
-                                </li>
-                            </template>
-
-                            <template v-if="form.shouldReview" #second>
-                                <li
-                                    :class="form.reviewerId === null ? 'bg-surface-raised-hover' : ''"
-                                    @click="form.reviewerId = null"
-                                >
-                                    No reviewer
-                                </li>
-                                <li
-                                    v-for="member in members"
-                                    :key="member.member_id"
-                                    :class="member.member_id === form.reviewerId ? 'bg-surface-raised-hover' : ''"
-                                    @click="form.reviewerId = member.member_id; formErrors.reviewer = ''"
-                                >
-                                    <span class="block truncate" :title="member.username">{{ member.username }}</span>
-                                </li>
-                            </template>
-                        </DropdownMenu>
-
-                        <DropdownMenu
-                            :text="dateText"
-                            :title="dateText"
-                            :menu-title="['Due date', 'Review date']"
-                            :icon="CalendarDays"
-                            :icon-size="ICON_SIZE"
-                            :icon-stroke-width="ICON_STROKE"
-                            :text-color="mutedColor"
-                            :icon-color="mutedColor"
-                            :hide-on-click="false"
-                            variant="columns"
-                            open-class="bg-surface-raised-hover border-border-underline"
-                        >
-                            <!-- Native pickers for now, custom date picker comes later -->
-                            <template #first>
-                                <li>
-                                    <input
-                                        v-model="form.dueDate"
-                                        type="date"
-                                        @change="formErrors.dueDate = ''"
-                                        :min="todayIsoDate()"
-                                        aria-label="Due date"
-                                        class="w-full bg-transparent text-foreground-primary scheme-dark outline-none"
-                                    />
-                                </li>
-                            </template>
-
-                            <template v-if="form.shouldReview" #second>
-                                <li>
-                                    <input
-                                        v-model="form.reviewDate"
-                                        type="date"
-                                        @change="formErrors.reviewDate = ''"
-                                        :min="todayIsoDate()"
-                                        aria-label="Review date"
-                                        class="w-full bg-transparent text-foreground-primary scheme-dark outline-none"
-                                    />
-                                </li>
-                            </template>
-                        </DropdownMenu>
-
-                        <p v-if="formErrors.reviewer" class="text-sm text-red-700">
-                            {{ formErrors.reviewer }}
-                        </p>
-                        <p
-                            v-if="formErrors.dueDate || formErrors.reviewDate"
-                            class="col-start-2 text-sm text-red-700"
-                        >
-                            {{ formErrors.dueDate || formErrors.reviewDate }}
-                        </p>
-                    </div>
-
-                    <p v-if="formErrors.description" class="mt-3 text-sm text-red-700">
-                        {{ formErrors.description }}
-                    </p>
-                </section>
-
-                <section aria-label="Description editor">
-
                 </section>
 
                 <footer class="
