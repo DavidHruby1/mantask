@@ -196,7 +196,7 @@ TODO:
             role="dialog"
             aria-modal="true"
             aria-labelledby="add-task-title"
-            class="w-[50vw] bg-surface-modal mt-32 border border-border-modal shadow-xl rounded-lg"
+            class="w-[50vw] bg-surface-modal mt-90 border border-border-modal shadow-xl rounded-lg"
         >
             <form
                 class="flex h-full flex-col"

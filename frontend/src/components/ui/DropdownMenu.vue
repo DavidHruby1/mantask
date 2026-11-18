@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { cva } from 'class-variance-authority'
 import { cn } from '@/utils/cn'
-import { ref } from 'vue'
+import { ref, nextTick } from 'vue'
 import { ChevronDown } from '@lucide/vue'
 import type { HTMLAttributes, Component } from 'vue'
 
@@ -52,21 +52,37 @@ const props = withDefaults(defineProps<DropdownMenuProps>(), {
 const isOpen = ref<boolean>(false)
 const opensUpward = ref<boolean>(false)
 const opensRight = ref<boolean>(false)
-const trigger = ref<HTMLButtonElement | null>(null)
+const menu = ref<HTMLDivElement | null>(null)
 
-function toggleDropdown() {
-    if (!isOpen.value && trigger.value) {
-        const rect = trigger.value.getBoundingClientRect()
-        const spaceAbove = rect.top
-        const spaceBelow = window.innerHeight - rect.bottom
-
-        const spaceLeft = rect.left
-        const spaceRight = window.innerWidth - rect.right
-
-        opensUpward.value = spaceAbove > spaceBelow
-        opensRight.value = spaceRight > spaceLeft
+async function toggleDropdown() {
+    const metrics = {
+        spaceAboveMenu: 0,
+        spaceBelowMenu: 0,
+        spaceRightMenu: 0,
+        spaceLeftMenu: 0
     }
+
+    if (isOpen.value) {
+        isOpen.value = false
+        return
+    }
+
     isOpen.value = !isOpen.value
+    opensUpward.value = false
+    opensRight.value = true
+
+    await nextTick()
+
+    if (!menu.value) return
+
+    const rectMenu = menu.value.getBoundingClientRect()
+    metrics.spaceAboveMenu = rectMenu.top
+    metrics.spaceBelowMenu = window.innerHeight - rectMenu.bottom
+    metrics.spaceLeftMenu = rectMenu.left
+    metrics.spaceRightMenu = window.innerWidth - rectMenu.right
+
+    opensUpward.value = metrics.spaceBelowMenu <= window.innerHeight * 0.05
+    opensRight.value = metrics.spaceRightMenu >= window.innerWidth * 0.03
 }
 </script>
 
@@ -81,7 +97,6 @@ function toggleDropdown() {
                 props.class,
                 isOpen && props.openClass
             )"
-            ref="trigger"
             type="button"
             @click="toggleDropdown"
         >
@@ -120,18 +135,17 @@ function toggleDropdown() {
             class="fixed inset-0 z-40"
             aria-hidden="true"
             @click="isOpen = false"
-        >
-
-        </div>
+        ></div>
 
         <div
             v-if="isOpen"
+            ref="menu"
             class="
                 absolute z-50 min-w-full max-w-[calc(100vw-2rem)] max-h-80
                 overflow-y-auto p-1 text-base text-foreground-primary
                 bg-surface-raised border border-border-raised rounded-lg shadow-lg shadow-black/25
                 [&_li]:rounded-md [&_li]:px-2 [&_li]:py-1.5 [&_li]:wrap-break-word
-                [&_li]:transition-colors [&_li:hover]:bg-surface-raised-hover
+                [&_li:hover]:bg-surface-raised-hover
                 [&_li:focus-within]:bg-surface-raised-hover
             "
             :class="{
