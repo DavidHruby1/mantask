@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { cva } from 'class-variance-authority'
 import { cn } from '@/utils/cn'
-import { ref, nextTick } from 'vue'
+import { ref } from 'vue'
 import { ChevronDown } from '@lucide/vue'
 import type { HTMLAttributes, Component } from 'vue'
 
@@ -49,46 +49,39 @@ const props = withDefaults(defineProps<DropdownMenuProps>(), {
     disabled: false,
 })
 
+// 17.5 rem because I have max-h-70 on menu div
+const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+const MENU_MAX_HEIGHT = 17.5 * rem
+const MENU_MAX_WIDTH = props.variant === 'columns' ? 24 * rem : 16 * rem
+
 const isOpen = ref<boolean>(false)
-const opensUpward = ref<boolean>(false)
-const opensRight = ref<boolean>(false)
-const menu = ref<HTMLDivElement | null>(null)
+const opensDownward = ref<boolean>(true)
+const opensRight = ref<boolean>(true)
+const trigger = ref<HTMLButtonElement | null>(null)
 
-async function toggleDropdown() {
-    const metrics = {
-        spaceAboveMenu: 0,
-        spaceBelowMenu: 0,
-        spaceRightMenu: 0,
-        spaceLeftMenu: 0
-    }
-
+function toggleDropdown() {
     if (isOpen.value) {
         isOpen.value = false
         return
     }
 
+    if (!trigger.value) return
+
+    const rect = trigger.value.getBoundingClientRect()
+    const spaceBelow = window.innerHeight - rect.bottom
+    const spaceRight = window.innerWidth - rect.right
+
+    if (spaceBelow <= MENU_MAX_HEIGHT) opensDownward.value = false
+    if (spaceRight <= MENU_MAX_WIDTH) opensRight.value = false
+
     isOpen.value = !isOpen.value
-    opensUpward.value = false
-    opensRight.value = true
-
-    await nextTick()
-
-    if (!menu.value) return
-
-    const rectMenu = menu.value.getBoundingClientRect()
-    metrics.spaceAboveMenu = rectMenu.top
-    metrics.spaceBelowMenu = window.innerHeight - rectMenu.bottom
-    metrics.spaceLeftMenu = rectMenu.left
-    metrics.spaceRightMenu = window.innerWidth - rectMenu.right
-
-    opensUpward.value = metrics.spaceBelowMenu <= window.innerHeight * 0.05
-    opensRight.value = metrics.spaceRightMenu >= window.innerWidth * 0.03
 }
 </script>
 
 <template>
     <div class="relative inline-block">
         <button
+            ref="trigger"
             :aria-label="props.iconOnly ? props.text : undefined"
             :aria-expanded="isOpen"
             :disabled="props.disabled"
@@ -141,7 +134,7 @@ async function toggleDropdown() {
             v-if="isOpen"
             ref="menu"
             class="
-                absolute z-50 min-w-full max-w-[calc(100vw-2rem)] max-h-80
+                absolute z-50 min-w-full max-w-[calc(100vw-2rem)] max-h-70
                 overflow-y-auto p-1 text-base text-foreground-primary
                 bg-surface-raised border border-border-raised rounded-lg shadow-lg shadow-black/25
                 [&_li]:rounded-md [&_li]:px-2 [&_li]:py-1.5 [&_li]:wrap-break-word
@@ -149,8 +142,8 @@ async function toggleDropdown() {
                 [&_li:focus-within]:bg-surface-raised-hover
             "
             :class="{
-                'top-full mt-1': !opensUpward,
-                'bottom-full mb-1': opensUpward,
+                'top-full mt-1': opensDownward,
+                'bottom-full mb-1': !opensDownward,
                 'left-0': opensRight,
                 'right-0': !opensRight,
                 'w-max': props.variant !== 'columns',
