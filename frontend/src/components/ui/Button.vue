@@ -67,7 +67,7 @@ const buttonVariants = cva(
 .btn-glass {
     position: relative;
     z-index: 1;
-    gap: 10px;
+    gap: 0.625rem;
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-top-color: rgba(255, 255, 255, 0.2);
     background:

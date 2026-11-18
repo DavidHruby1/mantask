@@ -88,7 +88,7 @@ async function handleBootstrapSubmit() {
         <div class="bootstrap-light-source"></div>
 
         <form
-            class="relative z-10 box-content flex w-[calc(100%_-_80px)] min-w-[240px] max-w-[380px] flex-col items-center gap-3 rounded-[24px] border border-border-default bg-surface-panel p-10 [&>button]:mt-2"
+            class="relative z-10 box-content flex w-[calc(100%_-_5rem)] min-w-[15rem] max-w-[23.75rem] flex-col items-center gap-3 rounded-[1.5rem] border border-border-default bg-surface-panel p-10 [&>button]:mt-2"
             :aria-busy="isSubmitting"
             @submit.prevent="handleBootstrapSubmit"
         >

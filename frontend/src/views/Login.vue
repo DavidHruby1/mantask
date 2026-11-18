@@ -60,7 +60,7 @@ async function handleLoginSubmit() {
         <div class="light-source"></div>
 
         <form
-            class="relative z-10 flex w-full max-w-[380px] flex-col items-center gap-3 bg-transparent"
+            class="relative z-10 flex w-full max-w-[23.75rem] flex-col items-center gap-3 bg-transparent"
             novalidate
             @submit.prevent="handleLoginSubmit"
         >
@@ -99,7 +99,7 @@ async function handleLoginSubmit() {
 
             <div class="flex w-full justify-end">
                 <RouterLink
-                    class="mb-2 -mt-2 cursor-pointer font-sans text-[13px] leading-4.5 font-normal tracking-normal text-foreground-subtle antialiased transition-colors duration-200 hover:text-foreground-primary"
+                    class="mb-2 -mt-2 cursor-pointer font-sans text-[0.8125rem] leading-4.5 font-normal tracking-normal text-foreground-subtle antialiased transition-colors duration-200 hover:text-foreground-primary"
                     to="/"
                 >
                     Forgot password?
@@ -135,11 +135,11 @@ async function handleLoginSubmit() {
                 <span>Sign in with Google</span>
             </Button>
 
-            <p class="mt-2 font-sans text-[13px] leading-4.5 font-normal tracking-normal text-foreground-muted antialiased">
+            <p class="mt-2 font-sans text-[0.8125rem] leading-4.5 font-normal tracking-normal text-foreground-muted antialiased">
                 Don't have an account?
                 <RouterLink
                     class="
-                        cursor-pointer font-sans text-[13px] leading-4.5 font-normal tracking-normal
+                        cursor-pointer font-sans text-[0.8125rem] leading-4.5 font-normal tracking-normal
                         text-foreground-subtle antialiased transition-colors duration-200 hover:text-foreground-primary
                     "
                     to="/"
