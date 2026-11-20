@@ -128,23 +128,50 @@ Review. Other work may move directly from In progress to Done.
 Markdown fields, such as the Task description, use one shared component with two
 modes. It is not a WYSIWYG editor.
 
-- **View mode (default):** rendered Markdown in a dark panel. A pencil button in the
-  top-right corner switches to edit mode.
-- **Edit mode:** the panel expands and shows the raw Markdown source in a plain text
-  editor. Leaving edit mode returns to the rendered view.
-- **Toolbar:** a formatting toolbar above the editor lets users who do not know
-  Markdown apply bold, italic, heading, bullet list, checklist, link, and code by
-  wrapping or prefixing the selected text. Common shortcuts such as Ctrl+B and
-  Ctrl+I work too (via the `hotkey` attribute of the toolbar buttons).
+- **View mode:** rendered Markdown in a dark panel. A pencil button in the top-right
+  corner switches to edit mode. An empty field shows a muted `Add description…` that
+  opens edit mode directly. View mode is the default wherever the content already
+  exists, such as the Task detail.
+- **Edit mode:** raw Markdown source in a plain text editor. The edit surface always
+  looks the same: a 1px bordered frame with the toolbar on top and the editor below.
+  The toolbar is always visible, never revealed later, so the layout never shifts.
+  The border brightens while the editor has focus; the background does not change.
+- **Create flow:** when a Task is being created there is nothing to render, so the
+  field is always in edit mode. View mode and the pencil button are not shown there.
+- **Expand:** an expand button at the right end of the toolbar enlarges the editor.
+  In the Add Task modal, the modal grows to about 80vh in height and 10vw in width
+  between two fixed sizes, with a smooth size transition. The description fills the
+  free height and scrolls inside; Task properties and the footer stay pinned below
+  it. Collapsing reverses the transition. Reduced-motion preferences disable it.
+- **Toolbar:** users who do not know Markdown can apply bold, italic, heading, bullet
+  list, checklist, link, and code by wrapping or prefixing the selected text. Common
+  shortcuts such as Ctrl+B and Ctrl+I work too (via the `hotkey` attribute of the
+  toolbar buttons).
+- **Keyboard:** Enter on a list, checklist, or quote line continues it on the next
+  line (numbered lists increment, checklist items start unchecked). Enter on an empty
+  list item ends the list. Tab and Shift+Tab indent and outdent only on list lines;
+  elsewhere Tab moves focus. Ctrl+Enter submits the form. Escape collapses an expanded
+  editor first and only a second Escape closes the surrounding modal or panel. Editing
+  through the toolbar or keyboard rules keeps native undo and redo working.
+- **Rendering:** CommonMark with task-list checkboxes, rendered with the typography
+  styles at reduced heading sizes. Links open in a new tab with `noopener noreferrer`.
+  Raw HTML in the source is not rendered. Kanban cards never render the description;
+  they show at most an indicator that one exists.
 - **Safety:** rendered HTML is always sanitized, because Team members see each
   other's content.
 
-Implementation direction: `markdown-it` for rendering, `DOMPurify` for sanitizing,
-`@tailwindcss/typography` for styling, and GitHub's `@github/markdown-toolbar-element`
-for the toolbar. The editor starts as a `<textarea>` controlled by that toolbar web
-component; Vue must treat `markdown-toolbar` and `md-*` tags as custom elements. It may be replaced by CodeMirror 6 later for syntax
-highlighting without changing the component's interface. Heavy editors such as
-Tiptap, Milkdown, and md-editor-v3 are out of scope.
+Implementation direction: `markdown-it` with `markdown-it-task-lists` for rendering,
+`DOMPurify` for sanitizing, `@tailwindcss/typography` for styling, and GitHub's
+`@github/markdown-toolbar-element` for the toolbar. The editor is a `<textarea>`
+controlled by that toolbar web component; Vue must treat `markdown-toolbar` and `md-*`
+tags as custom elements. List continuation and the other keyboard rules are a small
+custom keydown handler. The component exposes a stable interface (`v-model` value,
+`mode`, and `expanded`), so the textarea may be replaced by CodeMirror 6 later for
+syntax highlighting without changing the modal or the Task detail. Heavy editors such
+as Tiptap, Milkdown, and md-editor-v3 are out of scope.
+
+Later candidates, not part of the first version: a Write / Preview switch in edit mode,
+toggling checklist items directly in view mode, and unsaved-draft protection.
 
 ### Work-In-Progress
 
