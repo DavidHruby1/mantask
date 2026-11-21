@@ -179,16 +179,10 @@ function onShouldReviewChange(shouldReview: boolean) {
     formErrors.value.reviewDate = ''
 }
 
-/**
-TODO:
-- [ ] Download markdown editor library and create description section
-    -> Make it right away with expand animation
-*/
 </script>
 
 <template>
     <div
-        role="overlay"
         class="fixed inset-0 z-50 grid justify-items-center items-start backdrop-blur-xs bg-black/40 shadow-lg"
         @click.self="$emit('close-add-task-modal')"
     >
@@ -196,22 +190,34 @@ TODO:
             role="dialog"
             aria-modal="true"
             aria-labelledby="add-task-title"
-            class="w-[50vw] bg-surface-modal mt-90 border border-border-modal shadow-xl rounded-lg"
+            class="w-[50vw] bg-surface-modal mt-32 border border-border-modal shadow-xl rounded-lg"
         >
             <form
                 class="flex h-full flex-col"
                 @submit.prevent="onCreateTask"
             >
                 <header class="flex items-center gap-1.5 px-3 pt-3 pb-2 text-base text-foreground-primary">
-                    <span class="rounded-md border border-border-default px-2 py-1.5 font-medium leading-none [text-box:trim-both_cap_alphabetic]">{{ selectedTeam }}</span>
+                    <span
+                        class="
+                            rounded-md border border-border-default px-2 py-1.5
+                            font-medium leading-none [text-box:trim-both_cap_alphabetic]
+                        "
+                    >
+                        {{ selectedTeam }}
+                    </span>
                     <ChevronRight
-                        :size="16"
+                        :size="ICON_SIZE"
                         :stroke-width="ICON_STROKE"
                         :color="mutedColor"
                         class="shrink-0"
                         aria-hidden="true"
                     />
-                    <h2 id="add-task-title" class="text-accent-foreground leading-none [text-box:trim-both_cap_alphabetic]">New task</h2>
+                    <h2
+                        id="add-task-title"
+                        class="text-accent-foreground leading-none [text-box:trim-both_cap_alphabetic]"
+                    >
+                        New task
+                    </h2>
                     <button
                         type="button"
                         aria-label="Close"
@@ -222,22 +228,27 @@ TODO:
                         "
                         @click="$emit('close-add-task-modal')"
                     >
-                        <X :size="20" :stroke-width="ICON_STROKE" aria-hidden="true" />
+                        <X
+                            :size="20"
+                            :stroke-width="ICON_STROKE"
+                            aria-hidden="true"
+                        />
                     </button>
                 </header>
 
-                <section class="px-3" aria-label="Task details">
+                <div class="px-3">
                     <Input
                         v-model="form.title"
                         variant="transparent"
                         class="border-b-0 text-2xl"
                         placeholder="Task title"
+                        aria-label="Task title"
                         :error="formErrors.title"
                         @update:model-value="formErrors.title = ''"
                     />
-                </section>
+                </div>
 
-                <section class="min-h-0 px-3 pt-1 pb-2" aria-label="Description">
+                <div class="min-h-0 px-3 pt-1 pb-2">
                     <textarea
                         v-model="form.description"
                         rows="3"
@@ -250,12 +261,19 @@ TODO:
                         "
                         @input="formErrors.description = ''"
                     ></textarea>
-                    <p v-if="formErrors.description" class="mt-1 text-sm text-red-700">
+                    <p
+                        v-if="formErrors.description"
+                        class="mt-1 text-sm text-red-700"
+                    >
                         {{ formErrors.description }}
                     </p>
-                </section>
+                </div>
 
-                <section class="px-3 pb-3" aria-label="Task properties">
+                <div
+                    role="group"
+                    aria-label="Task properties"
+                    class="px-3 pb-3"
+                >
                     <div class="grid grid-cols-[auto_1fr_1fr] items-center gap-2">
                         <Switch
                             v-model="form.shouldReview"
@@ -290,7 +308,12 @@ TODO:
                                     :class="member.member_id === form.assigneeId ? 'bg-surface-raised-hover' : ''"
                                     @click="form.assigneeId = member.member_id"
                                 >
-                                    <span class="block truncate" :title="member.username">{{ member.username }}</span>
+                                    <span
+                                        class="block truncate"
+                                        :title="member.username"
+                                    >
+                                        {{ member.username }}
+                                    </span>
                                 </li>
                             </template>
 
@@ -307,7 +330,12 @@ TODO:
                                     :class="member.member_id === form.reviewerId ? 'bg-surface-raised-hover' : ''"
                                     @click="form.reviewerId = member.member_id; formErrors.reviewer = ''"
                                 >
-                                    <span class="block truncate" :title="member.username">{{ member.username }}</span>
+                                    <span
+                                        class="block truncate"
+                                        :title="member.username"
+                                    >
+                                        {{ member.username }}
+                                    </span>
                                 </li>
                             </template>
                         </DropdownMenu>
@@ -353,7 +381,10 @@ TODO:
                             </template>
                         </DropdownMenu>
 
-                        <p v-if="formErrors.reviewer" class="col-start-2 text-sm text-red-700">
+                        <p
+                            v-if="formErrors.reviewer"
+                            class="col-start-2 text-sm text-red-700"
+                        >
                             {{ formErrors.reviewer }}
                         </p>
                         <p
@@ -471,13 +502,17 @@ TODO:
                             <li>Layer 4</li>
                         </DropdownMenu>
                     </div>
-                </section>
+                </div>
 
                 <footer class="
                     flex justify-end gap-2 mt-auto text-foreground-primary bg-surface-raised px-3 py-2
                     rounded-b-lg border-t border-border-modal
                 ">
-                    <p v-if="formError" class="mr-auto self-center text-sm text-red-700" role="alert">
+                    <p
+                        v-if="formError"
+                        class="mr-auto self-center text-sm text-red-700"
+                        role="alert"
+                    >
                         {{ formError }}
                     </p>
                     <Button
