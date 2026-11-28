@@ -44,7 +44,7 @@ const inputVariants = cva(
                     bg-surface-field text-foreground-secondary outline-none
                     border-1 border-border-default rounded-lg
                     placeholder:text-foreground-placeholder
-                    focus-visible:bg-surface-field-focus
+                    focus-visible:bg-surface-field-focus focus-visible:border-border-focus
                     focus-visible:placeholder:text-foreground-placeholder-focus
                 `,
                 transparent: `

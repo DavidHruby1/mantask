@@ -28,7 +28,7 @@ const checked = defineModel<boolean>({ default: false })
         @click="checked = !checked"
     >
         <span
-            class="relative h-6 w-11 shrink-0 rounded-md shadow-sm shadow-black/30 inset-ring inset-ring-border-raised transition-colors duration-100"
+            class="relative h-6 w-11 shrink-0 rounded-md shadow-sm shadow-black/30 inset-ring inset-ring-border-default transition-colors duration-100"
             :class="checked ? 'bg-accent-strong' : 'bg-surface-highlight'"
         >
             <span

@@ -136,7 +136,7 @@ function toggleDropdown() {
             class="
                 absolute z-50 min-w-full max-w-[calc(100vw-2rem)] max-h-70
                 overflow-y-auto p-1 text-base text-foreground-primary
-                bg-surface-raised border border-border-raised rounded-lg shadow-lg shadow-black/25
+                bg-surface-raised border border-border-default rounded-lg shadow-lg shadow-black/25
                 [&_li]:rounded-md [&_li]:px-2 [&_li]:py-1.5 [&_li]:wrap-break-word
                 [&_li:hover]:bg-surface-raised-hover
                 [&_li:focus-within]:bg-surface-raised-hover

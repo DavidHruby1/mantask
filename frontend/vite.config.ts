@@ -8,7 +8,17 @@ import tailwindcss from '@tailwindcss/vite'
 // https://vite.dev/config/
 export default defineConfig({
     envDir: '..',
-    plugins: [vue(), vueDevTools(), tailwindcss()],
+    plugins: [
+        vue({
+            template: {
+                compilerOptions: {
+                    isCustomElement: (tag) => tag === 'markdown-toolbar' || tag.startsWith('md-'),
+                },
+            },
+        }),
+        vueDevTools(),
+        tailwindcss()
+    ],
     resolve: {
         alias: {
             '@': fileURLToPath(new URL('./src', import.meta.url)),

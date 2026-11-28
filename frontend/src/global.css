@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@plugin '@tailwindcss/typography';
 
 @font-face {
     font-family: 'Geist';
@@ -46,11 +47,18 @@
     --color-foreground-placeholder: rgba(235, 237, 242, 0.45);
     --color-foreground-placeholder-focus: rgba(235, 237, 242, 0.5);
 
+    /*
+     * Border scale. Every border in the app uses one of these.
+     * subtle:  large surfaces and dividers (modal edge, footer separator)
+     * default: interactive and framed elements (fields, chips, menus, switch, cards)
+     * hover:   default border under pointer hover
+     * focus:   default border while the element (or its content) has focus
+     */
+    --color-border-subtle: rgba(235, 237, 242, 0.12);
     --color-border-default: rgba(235, 237, 242, 0.18);
-    --color-border-focus: rgba(235, 237, 242, 0.28);
+    --color-border-hover: rgba(235, 237, 242, 0.24);
+    --color-border-focus: rgba(235, 237, 242, 0.32);
     --color-border-underline: var(--color-accent-strong);
-    --color-border-raised: rgba(154, 161, 174, 0.18);
-    --color-border-modal: rgb(255 255 255 / 12%);
 
     --color-green: #4ade80;
     --color-blue: #60a5fa;
@@ -70,6 +78,14 @@
 
 /* One keyboard focus style for every focusable element. Opt out per element with `outline-none`. */
 @layer base {
+    /* A bare `border` class gets the default border color instead of currentColor. */
+    *,
+    ::before,
+    ::after,
+    ::backdrop {
+        border-color: var(--color-border-default);
+    }
+
     :focus-visible {
         outline: 2px solid var(--color-focus);
         outline-offset: 2px;
