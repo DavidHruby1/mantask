@@ -37,17 +37,17 @@ Rozepsaná zkratka ještě není aktivní filtr. Po potvrzení:
 
 - hodnota se uloží do společného filtrovacího stavu;
 - zkratka zmizí z textového vstupu;
-- filtr se zobrazí jako aktivní ve FilterSidebaru;
+- filtr se zobrazí jako aktivní ve FilterPanelu;
 - autocomplete se zavře.
 
 Autocomplete filtruje lokální možnosti okamžitě, bez debounce.
 
 ## 4. Společný Stav
 
-SearchBar a FilterSidebar používají jeden společný stav strukturovaných filtrů.
+SearchBar a FilterPanel používají jeden společný stav strukturovaných filtrů.
 
-- Filtr vytvořený v SearchBaru se zobrazí ve FilterSidebaru.
-- Filtr vytvořený nebo změněný ve FilterSidebaru se nepřepisuje zpět jako textová zkratka do SearchBaru.
+- Filtr vytvořený v SearchBaru se zobrazí ve FilterPanelu.
+- Filtr vytvořený nebo změněný ve FilterPanelu se nepřepisuje zpět jako textová zkratka do SearchBaru.
 - SearchBar si samostatně drží běžný text pro hledání podle title/task key.
 - Změna jednovýběrového filtru nahradí jeho předchozí hodnotu.
 - Více hodnot ve stejné vícevýběrové kategorii se kombinuje pomocí `OR`.
@@ -76,10 +76,11 @@ Příklad významu:
 - Formát data vychází z uživatelského nastavení.
 - Přesné podporované formáty a chování data bez roku ještě nejsou finálně rozhodnuté.
 
-## FilterSidebar
+## FilterPanel
 
 - Je hlavním vizuálním rozhraním pro filtrování.
+- Je to rolovací panel pod topbarem, ne boční panel ani modal.
 - Musí být jednoduchý a rychlý.
 - Umožní pohodlně vytvářet složitější kompozitní filtry.
 - Vždy zobrazí kompletní aktivní filtrovací stav bez ohledu na to, odkud filtr vznikl.
-- Jeho detailní layout a interakce ještě nejsou součástí této specifikace.
+- Layout a chování panelu i chips aktivních filtrů popisuje `DASHBOARD.md`.

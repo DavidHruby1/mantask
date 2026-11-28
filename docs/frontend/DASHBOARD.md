@@ -24,6 +24,8 @@ konkrétní vizuální design ani implementační postup.
                 </TopbarActions>
             </header>
 
+            <FilterPanel />
+
             <main class="kanban-container">
                 <KanbanToolbar>
                     <LayerSwitcher />
@@ -33,15 +35,13 @@ konkrétní vizuální design ani implementační postup.
                 <KanbanBoard />
             </main>
         </section>
-
-        <FilterSidebar />
     </AppShell>
 </template>
 ```
 
-`FilterSidebar` je uvnitř `AppShell`, ale mimo hlavní pracovní sloupec. Je
-absolutně umístěný panel, který překrývá dashboard zprava a zabírá celou výšku
-aplikace. Okolní dashboard zůstává interaktivní.
+`FilterPanel` je rolovací panel, který se vysune pod topbarem přes celou šířku
+pracovního sloupce. Není to boční panel ani modal: pravá strana obrazovky zůstává
+vyhrazená pro detail úkolu a Kanban zůstává viditelný i interaktivní.
 
 ## Rozsah Dashboardu
 
@@ -55,7 +55,7 @@ Aktivním kontextem může být:
 
 Team switcher je umístěný pod `UserProfile`, nikoliv uvnitř `NavMenu`. Přepnutí
 týmu načte jeho Kanban. Přepnutí zároveň zavře otevřený detail úkolu, filter
-sidebar a případné modaly.
+panel a případné modaly.
 
 Výběr týmu je lokální pro uživatele a prohlížeč. Po načtení uživatele a týmů se
 obnoví z `mantask.selectedTeamId.<userId>`, pokud ID patří dostupnému aktivnímu
@@ -104,7 +104,7 @@ vrstev.
 V MVP obsahuje:
 
 - tlačítko pro výběr sortu,
-- tlačítko pro otevření `FilterSidebar`.
+- tlačítko pro otevření a zavření `FilterPanel`.
 
 Tlačítko filtrů zobrazuje počet právě aktivních filtrů. Další globální akce se do
 topbaru v MVP nepřidávají.
@@ -293,7 +293,7 @@ kliknutí přidá nebo odebere další layer. Vybrané layers se kombinují pomo
 
 Při velkém počtu layers se méně používané položky schovají pod `More`.
 
-LayerSwitcher a layer filtr ve `FilterSidebar` používají jeden společný stav.
+LayerSwitcher a layer filtr ve `FilterPanel` používají jeden společný stav.
 Změna v jednom místě se okamžitě projeví v druhém místě i na Kanbanu.
 
 `MyTasksSwitch` je samostatný rychlý lokální filtr. Zobrazuje úkoly, u kterých je
@@ -312,7 +312,7 @@ týmový board bez stránkování.
 
 ### MVP filtry
 
-`FilterSidebar` v MVP nabízí:
+`FilterPanel` v MVP nabízí:
 
 - layers,
 - assignee včetně `Me` a `Unassigned`,
@@ -346,30 +346,40 @@ kategorie chová jako `OR`. Například assignee `Petr` nebo `Jana` znamená úk
 přiřazené jednomu z nich. `assignee = Petr AND Jana` by nebyla smysluplná
 podmínka.
 
-### Chování sidebaru
+### Chování panelu
 
-Změny ve `FilterSidebar` se aplikují okamžitě. Neexistuje tlačítko `Apply`.
+Změny ve `FilterPanel` se aplikují okamžitě. Neexistuje tlačítko `Apply`.
 
-Kanban se při každé změně filtru ihned přepočítá. Tlačítko `X` a klávesa `Escape`
-sidebar pouze zavřou; aktivní filtry se nezahodí.
+Kanban se při každé změně filtru ihned přepočítá. Tlačítko filtrů v topbaru,
+tlačítko `X` v panelu a klávesa `Escape` panel pouze zavřou; aktivní filtry se
+nezahodí.
 
-Sidebar obsahuje `Clear all` pro odstranění všech filtrů a samostatné resetování
-jednotlivých kategorií. Po zavření sidebaru zůstávají aktivní filtry viditelné
-jako chips nebo jiný kompaktní indikátor nad Kanbanem.
+Panel obsahuje `Clear all` pro odstranění všech filtrů a samostatné resetování
+jednotlivých kategorií.
 
-Sidebar:
+Panel:
 
-- se otevře tlačítkem z topbaru,
-- překryje pravou část celé výšky aplikace včetně topbaru,
-- má dynamickou šířku podle dostupného viewportu,
+- se vysune pod topbarem plynulou animací výšky a stejně se zasune,
+- zabere celou šířku pracovního sloupce, ne levou navigaci ani detail úkolu,
+- rozloží kategorie do několika sloupců vedle sebe, aby zůstal nízký,
+- odsune Kanban níž, nepřekrývá jeho horní karty; Kanban se zmenší na výšku,
+- má maximální výšku zhruba poloviny viewportu a při přetečení scrolluje uvnitř,
 - automaticky přijme focus při otevření,
 - dovolí Tabem pokračovat zpět na Kanban,
-- neuzamkne focus uvnitř sidebaru,
-- nezavře se kliknutím mimo panel,
-- nezavře se běžným `blur` událostí.
+- neuzamkne focus uvnitř panelu,
+- nezavře se kliknutím mimo panel ani běžným `blur`,
+- nemá overlay ani blur; Kanban zůstává interaktivní.
 
-Transparentní okolí sidebaru nesmí blokovat interakci s Kanbanem. Interaktivní
-je pouze samotný panel.
+### Aktivní filtry jako chips
+
+Aktivní filtry jsou vždy vidět jako chips v řádku nad Kanbanem, ať je panel
+otevřený nebo zavřený. Každá kategorie má jeden chip s vybranými hodnotami,
+například `Assignee: Petr, Jana`.
+
+- Kliknutí na chip otevře panel se zaměřenou příslušnou kategorií.
+- `X` na chipu odstraní celou kategorii.
+- Chips zobrazují stejný společný stav filtrů jako panel a SearchBar, bez ohledu
+  na to, kde filtr vznikl.
 
 ## Řazení
 
