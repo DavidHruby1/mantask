@@ -184,17 +184,17 @@ function onShouldReviewChange(shouldReview: boolean) {
 TODO: Markdown description editor (spec: PRD.md, section "Markdown Fields")
 
 Installed:
-- @github/markdown-toolbar-element: toolbar (registered in main.ts); v2 has no Ctrl+B / Ctrl+I hotkeys, handle them in a textarea keydown
+- @github/markdown-toolbar-element: toolbar (registered in main.ts);
 - markdown-it + markdown-it-task-lists: render Markdown to HTML (view mode)
 - dompurify: sanitize rendered HTML
 - @tailwindcss/typography: `prose` styles for rendered Markdown (enabled in global.css)
 Vite config already treats `markdown-toolbar` and `md-*` as custom elements.
 
 Steps:
-1. Frame + toolbar: MarkdownField.vue (bordered wrapper, toolbar on top, textarea below), use it here
-2. Keydown handler: Enter list continuation, Tab / Shift+Tab, Ctrl+Enter, Esc
-3. Expand animation: button in toolbar, modal to 80vh and +10vw
-4. View mode: markdown-it + DOMPurify + prose (later, with Task detail)
+1. [X] Frame + toolbar: MarkdownField.vue (bordered wrapper, toolbar on top, textarea below), use it here
+2. [ ] Keydown handler: Enter list continuation, Tab / Shift+Tab, Ctrl+Enter, Esc, Ctrl + B / Ctrl + I
+3. [ ] Expand animation: button in toolbar, modal to 80vh and +10vw
+4. [ ] View mode: markdown-it + DOMPurify + prose (later, with Task detail)
 */
 
 </script>
@@ -258,7 +258,7 @@ Steps:
                     <Input
                         v-model="form.title"
                         variant="transparent"
-                        class="border-b-0 text-2xl"
+                        class="border-b-0 text-3xl"
                         placeholder="Task title"
                         aria-label="Task title"
                         :error="formErrors.title"
@@ -266,10 +266,11 @@ Steps:
                     />
                 </div>
 
-                <div class="min-h-0 px-3 pt-1 pb-2">
+                <div class="min-h-0 px-3 pt-2 pb-5">
                     <MarkdownField
                         v-model="form.description"
                         @update:model-value="formErrors.description = ''"
+                        :description-error="formErrors.description"
                     />
                 </div>
 

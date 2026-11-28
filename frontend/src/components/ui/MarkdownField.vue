@@ -1,16 +1,12 @@
 <script setup lang="ts">
-import { useId } from 'vue'
 import { Heading, Bold, Italic, Link, Code, List, ListChecks, Maximize2 } from '@lucide/vue'
-import type { FormErrors } from '@/interfaces'
 
 type Props = {
-    descriptionError: FormErrors
+    descriptionError?: string
 }
 
 const props = defineProps<Props>()
 const content = defineModel<string>({ default: '' })
-
-const fieldId = `markdown-field-${useId()}`
 
 const ICON_SIZE = 16
 const ICON_STROKE = 1.75
@@ -32,7 +28,7 @@ const toolButtonClass = `
         "
     >
         <markdown-toolbar
-            :for="fieldId"
+            for="markdown-field"
             class="flex items-center justify-between gap-2 px-2 pt-2"
             data-no-focus
         >
@@ -147,7 +143,7 @@ const toolButtonClass = `
 
         <textarea
             v-model="content"
-            :id="fieldId"
+            id="markdown-field"
             rows="3"
             placeholder="Add description..."
             aria-label="Description"
@@ -163,6 +159,6 @@ const toolButtonClass = `
         v-if="props.descriptionError"
         class="mt-1 text-sm text-red-700"
     >
-        {{ props.descriptionError.description }}
+        {{ props.descriptionError }}
     </p>
 </template>
