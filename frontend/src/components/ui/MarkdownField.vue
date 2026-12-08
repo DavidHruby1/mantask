@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Heading, Bold, Italic, Link, Code, List, ListChecks, Maximize2 } from '@lucide/vue'
+import { Heading, Bold, Italic, Link, Code, List, ListChecks, Maximize2, AlignHorizontalJustifyEnd, Dice5 } from '@lucide/vue'
 
 type Props = {
     descriptionError?: string
@@ -18,6 +18,72 @@ const toolButtonClass = `
     hover:bg-surface-highlight hover:text-foreground-primary
     active:bg-surface-raised-hover
 `
+
+function wrapText(format: 'bold' | 'italic', start: number, end: number, target: HTMLTextAreaElement) {
+    const value = target.value
+    let from = start
+    let to = end
+
+    if (from === to) {
+        while (from > 0 && !/\s/.test(value[from - 1]!)) from--
+        while (to < value.length && !/\s/.test(value[to]!)) to++
+    }
+
+    const text = value.substring(from, to)
+
+    if (format === 'bold') {
+        if (text === "") {
+            return
+        } else if (/^\*\*.+\*\*$/.test(text)) {
+            target.setRangeText(text.slice(2, -2), from, to, 'select')
+        } else {
+            target.setRangeText(`**${text}**`, from, to, 'select')
+        }
+    } else if (format === 'italic') {
+        if (text === "") {
+            return
+        } else if (/^\*\*\*.+\*\*\*$/.test(text)) {
+            target.setRangeText(text.slice(1, -1), from, to, 'select')
+        } else if (/^\*\*.+\*\*$/.test(text)) {
+            target.setRangeText(`*${text}*`, from, to, 'select')
+        } else if (/^\*.+\*$/.test(text)) {
+            target.setRangeText(text.slice(1, -1), from, to, 'select')
+        } else {
+            target.setRangeText(`*${text}*`, from, to, 'select')
+        }
+    }
+}
+
+function onEditorKeydown(event: KeyboardEvent): void {
+    const target = event.currentTarget as HTMLTextAreaElement | null
+
+    if (!target) return
+
+    const start = target.selectionStart
+    const end = target.selectionEnd
+
+    if (event.key === "Escape") {
+        target.blur()
+    } else if (event.ctrlKey && event.key === "b") {
+        event.preventDefault()
+        wrapText('bold', start, end, target)
+    } else if (event.ctrlKey && event.key === "i") {
+        event.preventDefault()
+        wrapText('italic', start, end, target)
+    } else if (event.ctrlKey && event.key === "Enter") {
+        // emit to parent to confirm onCreateTask
+    } else if (event.shiftKey && event.key === "Enter") {
+        // always new line without lsit continuation
+    } else if (event.key === "Enter") {
+        // new line or list continuation
+    } else if (event.shiftKey && event.key === "Tab") {
+
+    } else if (event.key === "Tab") {
+
+    }
+}
+
+
 </script>
 
 <template>
@@ -152,6 +218,7 @@ const toolButtonClass = `
                 px-3 py-2 resize-none overflow-y-auto bg-transparent text-base text-foreground-primary
                 outline-none placeholder:text-foreground-placeholder
             "
+            @keydown="onEditorKeydown"
         ></textarea>
     </div>
 
