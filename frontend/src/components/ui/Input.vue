@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, type HTMLAttributes } from 'vue'
+import { ref, useTemplateRef, type HTMLAttributes } from 'vue'
 import { cva } from 'class-variance-authority'
 import { Eye, EyeOff } from '@lucide/vue'
 import { cn } from '@/utils/cn'
@@ -16,6 +16,9 @@ interface InputProps {
 }
 
 defineOptions({ inheritAttrs: false })
+
+const inputEl = useTemplateRef<HTMLInputElement>("input-el")
+defineExpose({focus: () => inputEl.value?.focus()})
 
 const props = withDefaults(defineProps<InputProps>(), {
     type: 'text',
@@ -69,7 +72,7 @@ const inputVariants = cva(
 const inputType = ref(props.type)
 const isPasswordVisible = ref(false)
 
-const togglePasswordVisibility = () => {
+function togglePasswordVisibility(): void {
     isPasswordVisible.value = !isPasswordVisible.value
     inputType.value = isPasswordVisible.value ? 'text' : 'password'
 }
@@ -78,6 +81,7 @@ const togglePasswordVisibility = () => {
 <template>
     <div class="relative w-full">
         <input
+            ref="input-el"
             v-model="inputModel"
             v-bind="$attrs"
             :type="inputType"
