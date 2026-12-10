@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import {
     Heading,
     Bold,
@@ -9,8 +9,7 @@ import {
     List,
     ListChecks,
     Maximize2,
-    AlignHorizontalJustifyEnd,
-    Dice5
+    Minimize2,
 } from '@lucide/vue'
 
 type Props = {
@@ -19,6 +18,7 @@ type Props = {
 
 const props = defineProps<Props>()
 const content = defineModel<string>({ default: '' })
+const expanded = defineModel<boolean>('expanded', { default: false })
 const emit = defineEmits<{
     (e: 'submit'): void
 }>()
@@ -35,6 +35,12 @@ const toolButtonClass = `
 `
 
 const descriptionLines = computed(() => content.value.split('\n'))
+const editor = useTemplateRef('editor')
+
+function toggleExpanded(): void {
+    expanded.value = !expanded.value
+    editor.value?.focus()
+}
 
 function wrapText(format: 'bold' | 'italic', start: number, end: number, target: HTMLTextAreaElement) {
     const value = target.value
@@ -78,6 +84,10 @@ function onEditorKeydown(event: KeyboardEvent): void {
     const end = target.selectionEnd
 
     if (event.key === "Escape") {
+        // Expanded: let Esc bubble to the modal, which collapses the editor and keeps focus here
+        if (expanded.value) return
+        // Collapsed: Esc only leaves the editor, it must not reach the modal and close it
+        event.stopPropagation()
         target.blur()
     } else if (event.ctrlKey && event.key === "b") {
         event.preventDefault()
@@ -141,6 +151,7 @@ function onEditorKeydown(event: KeyboardEvent): void {
             rounded-lg border border-border-default transition-colors duration-100
             focus-within:border-border-focus
         "
+        :class="{ 'flex min-h-0 flex-1 flex-col': expanded }"
     >
         <markdown-toolbar
             for="markdown-field"
@@ -239,16 +250,18 @@ function onEditorKeydown(event: KeyboardEvent): void {
                 </md-task-list>
             </div>
 
-            <!-- Expand: not wired yet (step 3). -->
             <button
                 type="button"
                 tabindex="-1"
                 data-md-button
                 :class="toolButtonClass"
-                aria-label="Expand editor"
-                title="Expand editor"
+                :aria-label="expanded ? 'Collapse editor' : 'Expand editor'"
+                :aria-pressed="expanded"
+                :title="expanded ? 'Collapse editor' : 'Expand editor'"
+                @click="toggleExpanded"
             >
-                <Maximize2
+                <component
+                    :is="expanded ? Minimize2 : Maximize2"
                     :size="ICON_SIZE"
                     :stroke-width="EXPAND_STROKE"
                     aria-hidden="true"
@@ -257,16 +270,17 @@ function onEditorKeydown(event: KeyboardEvent): void {
         </markdown-toolbar>
 
         <textarea
+            ref="editor"
             v-model="content"
             id="markdown-field"
             rows="3"
             placeholder="Add description..."
             aria-label="Description"
             class="
-                block field-sizing-content min-h-[calc(3lh+1rem)] max-h-[calc(7lh+1rem)] w-full
-                px-3 py-2 resize-none overflow-y-auto bg-transparent text-base text-foreground-primary
-                outline-none placeholder:text-foreground-placeholder
+                block field-sizing-content w-full px-3 py-2 resize-none overflow-y-auto
+                bg-transparent text-base text-foreground-primary outline-none placeholder:text-foreground-placeholder
             "
+            :class="expanded ? 'min-h-0 flex-1' : 'min-h-[calc(3lh+1rem)] max-h-[calc(7lh+1rem)]'"
             @keydown="onEditorKeydown"
         ></textarea>
     </div>

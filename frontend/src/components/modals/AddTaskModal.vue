@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, useTemplateRef, type InputHTMLAttributes } from 'vue'
+import { ref, computed, onMounted, onUnmounted, useTemplateRef, type InputHTMLAttributes } from 'vue'
 import { tasksStore } from '@/stores/tasks'
 import { useTeamsStore } from '@/stores/teams'
 import Button from '@/components/ui/Button.vue'
@@ -46,6 +46,7 @@ const isSubmitting = ref<boolean>(false)
 const formErrors = ref<FormErrors>({})
 const formError = ref<string>('')
 const titleInput = useTemplateRef("title-input")
+const isDescriptionExpanded = ref<boolean>(false)
 
 const selectedTeam = computed(() => {
     return teamsStore.currentUserTeams.find((team) => team.id === props.teamId)!.name
@@ -109,7 +110,13 @@ const propertyErrors = computed(() => {
 })
 
 async function onCreateTask() {
-    if (isSubmitting.value || !validateTaskForm(form.value, formErrors.value)) return
+    if (isSubmitting.value) return
+    if (!validateTaskForm(form.value, formErrors.value)) {
+        // Focus mode hides every field except description, show them so the errors are visible
+        const hasHiddenError = Object.entries(formErrors.value).some(([field, error]) => error && field !== 'description')
+        if (hasHiddenError) isDescriptionExpanded.value = false
+        return
+    }
 
     isSubmitting.value = true
     formError.value = ''
@@ -165,9 +172,25 @@ function onShouldReviewChange(shouldReview: boolean) {
     formErrors.value.reviewDate = ''
 }
 
+function onDocumentKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Escape') return
+
+    if (isDescriptionExpanded.value) {
+        isDescriptionExpanded.value = false
+        return
+    }
+
+    emit('close-add-task-modal')
+}
+
 onMounted(() => {
     teamsStore.loadMembers(props.teamId)
     titleInput.value?.focus()
+    document.addEventListener('keydown', onDocumentKeydown)
+})
+
+onUnmounted(() => {
+    document.removeEventListener('keydown', onDocumentKeydown)
 })
 
 /*
@@ -183,7 +206,7 @@ Vite config already treats `markdown-toolbar` and `md-*` as custom elements.
 Steps:
 1. [X] Frame + toolbar: MarkdownField.vue (bordered wrapper, toolbar on top, textarea below), use it here
 2. [X] Keydown handler: Ctrl + B / Ctrl + I, Enter list continuation, Tab / Shift+Tab, Ctrl+Enter
-3. [ ] Expand animation: button in toolbar, modal to 80vh and +10vw
+3. [*] Expand animation: button in toolbar, modal to 80vh and +10vw
 4. [ ] View mode: markdown-it + DOMPurify + prose (later, with Task detail)
 */
 </script>
@@ -197,7 +220,8 @@ Steps:
             role="dialog"
             aria-modal="true"
             aria-labelledby="add-task-title"
-            class="w-[50vw] bg-surface-modal mt-32 border border-border-subtle shadow-xl rounded-lg"
+            class="bg-surface-modal border border-border-subtle shadow-xl rounded-lg"
+            :class="isDescriptionExpanded ? 'w-[60vw] h-[90vh] mt-[5vh]' : 'w-[50vw] mt-32'"
         >
             <form
                 class="flex h-full flex-col"
@@ -238,7 +262,10 @@ Steps:
                     </button>
                 </header>
 
-                <div class="px-3">
+                <div
+                    v-show="!isDescriptionExpanded"
+                    class="px-3"
+                >
                     <Input
                         ref="title-input"
                         v-model="form.title"
@@ -251,9 +278,13 @@ Steps:
                     />
                 </div>
 
-                <div class="min-h-0 px-3 pt-2 pb-5">
+                <div
+                    class="min-h-0 px-3 pt-2 pb-5"
+                    :class="{ 'flex flex-1 flex-col': isDescriptionExpanded }"
+                >
                     <MarkdownField
                         v-model="form.description"
+                        v-model:expanded="isDescriptionExpanded"
                         :description-error="formErrors.description"
                         @update:model-value="formErrors.description = ''"
                         @submit="onCreateTask"
@@ -261,6 +292,7 @@ Steps:
                 </div>
 
                 <div
+                    v-show="!isDescriptionExpanded"
                     role="group"
                     aria-label="Task properties"
                     class="px-3 pb-3"
