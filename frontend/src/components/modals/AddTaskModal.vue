@@ -182,8 +182,7 @@ Vite config already treats `markdown-toolbar` and `md-*` as custom elements.
 
 Steps:
 1. [X] Frame + toolbar: MarkdownField.vue (bordered wrapper, toolbar on top, textarea below), use it here
-2. [ ] Keydown handler: Ctrl + B / Ctrl + I, Enter list continuation, Tab / Shift+Tab, Ctrl+Enter
-    - Esc done, ...
+2. [X] Keydown handler: Ctrl + B / Ctrl + I, Enter list continuation, Tab / Shift+Tab, Ctrl+Enter
 3. [ ] Expand animation: button in toolbar, modal to 80vh and +10vw
 4. [ ] View mode: markdown-it + DOMPurify + prose (later, with Task detail)
 */
@@ -255,8 +254,9 @@ Steps:
                 <div class="min-h-0 px-3 pt-2 pb-5">
                     <MarkdownField
                         v-model="form.description"
-                        @update:model-value="formErrors.description = ''"
                         :description-error="formErrors.description"
+                        @update:model-value="formErrors.description = ''"
+                        @submit="onCreateTask"
                     />
                 </div>
 

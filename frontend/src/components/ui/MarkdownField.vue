@@ -1,5 +1,17 @@
 <script setup lang="ts">
-import { Heading, Bold, Italic, Link, Code, List, ListChecks, Maximize2, AlignHorizontalJustifyEnd, Dice5 } from '@lucide/vue'
+import { ref, computed } from 'vue'
+import {
+    Heading,
+    Bold,
+    Italic,
+    Link,
+    Code,
+    List,
+    ListChecks,
+    Maximize2,
+    AlignHorizontalJustifyEnd,
+    Dice5
+} from '@lucide/vue'
 
 type Props = {
     descriptionError?: string
@@ -7,6 +19,9 @@ type Props = {
 
 const props = defineProps<Props>()
 const content = defineModel<string>({ default: '' })
+const emit = defineEmits<{
+    (e: 'submit'): void
+}>()
 
 const ICON_SIZE = 16
 const ICON_STROKE = 1.75
@@ -19,6 +34,8 @@ const toolButtonClass = `
     active:bg-surface-raised-hover
 `
 
+const descriptionLines = computed(() => content.value.split('\n'))
+
 function wrapText(format: 'bold' | 'italic', start: number, end: number, target: HTMLTextAreaElement) {
     const value = target.value
     let from = start
@@ -30,7 +47,6 @@ function wrapText(format: 'bold' | 'italic', start: number, end: number, target:
     }
 
     const text = value.substring(from, to)
-
     if (format === 'bold') {
         if (text === "") {
             return
@@ -56,9 +72,8 @@ function wrapText(format: 'bold' | 'italic', start: number, end: number, target:
 
 function onEditorKeydown(event: KeyboardEvent): void {
     const target = event.currentTarget as HTMLTextAreaElement | null
-
     if (!target) return
-
+    const value = target.value
     const start = target.selectionStart
     const end = target.selectionEnd
 
@@ -71,16 +86,50 @@ function onEditorKeydown(event: KeyboardEvent): void {
         event.preventDefault()
         wrapText('italic', start, end, target)
     } else if (event.ctrlKey && event.key === "Enter") {
-        // emit to parent to confirm onCreateTask
+        emit('submit')
     } else if (event.shiftKey && event.key === "Enter") {
-        // always new line without lsit continuation
+        return
     } else if (event.key === "Enter") {
-        // new line or list continuation
+        let newLineCount = 0
+        for (let i = 0; i < start; i++) {
+            if (value[i] === '\n') {
+                newLineCount++
+            }
+        }
+
+        const line = descriptionLines.value[newLineCount]
+        if (!line) return
+        const checkbox = /^\s*[*+-]\s\[[ xX]\]\s/.test(line) ? '[ ] ' : ''
+        if (/^\s*[*+-]\s/.test(line) && line[0] === '\t') {
+            event.preventDefault()
+            const bulletPoint = line.trimStart()[0]
+            let tabCount = 0
+            for (let i = 0; i < line.length; i++) {
+                if (line[i] === '\t') tabCount++
+            }
+            const tabs = '\t'.repeat(tabCount)
+            target.setRangeText(`\n${tabs}${bulletPoint} ${checkbox}`, start, end, "end")
+        } else if (/^\s*[*+-]\s/.test(line)) {
+            event.preventDefault()
+            const bulletPoint = line.trimStart()[0]
+            target.setRangeText(`\n${bulletPoint} ${checkbox}`, start, end, "end")
+        }
     } else if (event.shiftKey && event.key === "Tab") {
-
+        event.preventDefault()
+        if (start !== end) return
+        let from = start
+        while (from > 0 && !/\n/.test(value[from - 1]!)) from--
+        if (value[from] === '\t') target.setRangeText('', from, from + 1)
     } else if (event.key === "Tab") {
-
+        event.preventDefault()
+        if (start !== end) return
+        let from = start
+        while (from > 0 && !/\n/.test(value[from - 1]!)) from--
+        target.setRangeText('\t' ,from, from)
     }
+
+    // Be careful if there is change in value and early return in if branch, it won't reach this here
+    content.value = target.value
 }
 
 
