@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, useTemplateRef, type InputHTMLAttributes } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onUnmounted, useTemplateRef } from 'vue'
 import { tasksStore } from '@/stores/tasks'
 import { useTeamsStore } from '@/stores/teams'
 import Button from '@/components/ui/Button.vue'
@@ -47,6 +47,9 @@ const formErrors = ref<FormErrors>({})
 const formError = ref<string>('')
 const titleInput = useTemplateRef("title-input")
 const isDescriptionExpanded = ref<boolean>(false)
+const dialog = useTemplateRef<HTMLElement>('dialog')
+const isResizing = ref<boolean>(false)
+let resizeAnimation: Animation | null = null
 
 const selectedTeam = computed(() => {
     return teamsStore.currentUserTeams.find((team) => team.id === props.teamId)!.name
@@ -183,6 +186,39 @@ function onDocumentKeydown(event: KeyboardEvent): void {
     emit('close-add-task-modal')
 }
 
+// Animate the dialog between its collapsed and expanded size (FLIP: measure before and after, then tween).
+// The title and properties sections collapse with a CSS transition of the same duration and easing.
+watch(isDescriptionExpanded, async (expanded) => {
+    const element = dialog.value
+    if (!element || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+    const from = element.getBoundingClientRect()
+    await nextTick()
+    resizeAnimation?.cancel()
+    const to = element.getBoundingClientRect()
+
+    // When collapsing, the sections are still closed at this point, so add the height they will grow by
+    let targetHeight = to.height
+    if (!expanded) {
+        for (const section of element.querySelectorAll('[data-collapsible]')) {
+            targetHeight += section.scrollHeight - section.clientHeight
+        }
+    }
+
+    const animation = element.animate(
+        [
+            { width: `${from.width}px`, height: `${from.height}px`, marginTop: `${from.top}px` },
+            { width: `${to.width}px`, height: `${targetHeight}px`, marginTop: `${to.top}px` },
+        ],
+        { duration: 250, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' },
+    )
+    resizeAnimation = animation
+    isResizing.value = true
+    animation.finished
+        .then(() => { isResizing.value = false })
+        .catch(() => {})
+})
+
 onMounted(() => {
     teamsStore.loadMembers(props.teamId)
     titleInput.value?.focus()
@@ -206,8 +242,19 @@ Vite config already treats `markdown-toolbar` and `md-*` as custom elements.
 Steps:
 1. [X] Frame + toolbar: MarkdownField.vue (bordered wrapper, toolbar on top, textarea below), use it here
 2. [X] Keydown handler: Ctrl + B / Ctrl + I, Enter list continuation, Tab / Shift+Tab, Ctrl+Enter
-3. [*] Expand animation: button in toolbar, modal to 80vh and +10vw
+3. [X] Expand animation: button in toolbar, modal to 80vh and +10vw
 4. [ ] View mode: markdown-it + DOMPurify + prose (later, with Task detail)
+
+MarkdownField keydown bugs:
+- [ ] Enter with cursor before/inside the bullet (e.g. pos 0 of "- foo") produces "\n- - foo"; only continue the list when the cursor is after the bullet
+- [ ] Space indentation is lost on Enter: "  - foo" (and "  \t- foo") continues without indent, because the tab branch only runs when line[0] === '\t'
+- [ ] Caps Lock breaks Ctrl+B / Ctrl+I: event.key is "B" / "I" then
+
+MarkdownField list behavior (rule: on an "empty" line, Enter / Shift+Enter clears it and exits):
+- [ ] Enter on an empty bullet ("- " / "- [ ] ") clears the bullet (indent included) and ends the list, no extra newline
+- [ ] Shift+Enter on a bullet line: new line indented under the item text, no bullet ("\t- foo" -> "\t  ", "\t- [ ] foo" -> "\t      ")
+- [ ] Shift+Enter on a continuation line with text: new line with the same indentation
+- [ ] Shift+Enter on a whitespace-only line: remove the indentation, cursor stays on that line at column 0, no extra newline
 */
 </script>
 
@@ -217,6 +264,7 @@ Steps:
         @click.self="$emit('close-add-task-modal')"
     >
         <div
+            ref="dialog"
             role="dialog"
             aria-modal="true"
             aria-labelledby="add-task-title"
@@ -263,25 +311,36 @@ Steps:
                 </header>
 
                 <div
-                    v-show="!isDescriptionExpanded"
-                    class="px-3"
+                    class="
+                        grid transition-[grid-template-rows,opacity] duration-250 ease-in-out
+                        motion-reduce:transition-none
+                    "
+                    :class="isDescriptionExpanded ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr]'"
+                    :inert="isDescriptionExpanded"
                 >
-                    <Input
-                        ref="title-input"
-                        v-model="form.title"
-                        variant="transparent"
-                        class="border-b-0 text-3xl"
-                        placeholder="Task title"
-                        aria-label="Task title"
-                        :error="formErrors.title"
-                        @update:model-value="formErrors.title = ''"
-                    />
+                    <div
+                        data-collapsible
+                        class="min-h-0"
+                        :class="{ 'overflow-hidden': isDescriptionExpanded || isResizing }"
+                    >
+                        <div
+                            class="px-3"
+                        >
+                            <Input
+                                ref="title-input"
+                                v-model="form.title"
+                                variant="transparent"
+                                class="border-b-0 text-3xl"
+                                placeholder="Task title"
+                                aria-label="Task title"
+                                :error="formErrors.title"
+                                @update:model-value="formErrors.title = ''"
+                            />
+                        </div>
+                    </div>
                 </div>
 
-                <div
-                    class="min-h-0 px-3 pt-2 pb-5"
-                    :class="{ 'flex flex-1 flex-col': isDescriptionExpanded }"
-                >
+                <div class="flex min-h-0 flex-1 flex-col px-3 pt-2 pb-5">
                     <MarkdownField
                         v-model="form.description"
                         v-model:expanded="isDescriptionExpanded"
@@ -292,244 +351,258 @@ Steps:
                 </div>
 
                 <div
-                    v-show="!isDescriptionExpanded"
-                    role="group"
-                    aria-label="Task properties"
-                    class="px-3 pb-3"
+                    class="
+                        grid transition-[grid-template-rows,opacity] duration-250 ease-in-out
+                        motion-reduce:transition-none
+                    "
+                    :class="isDescriptionExpanded ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr]'"
+                    :inert="isDescriptionExpanded"
                 >
-                    <div class="flex flex-wrap items-center gap-2">
-                        <DropdownMenu
-                            :text="selectedStatus.label"
-                            :icon="ChartNoAxesColumn"
-                            :icon-size="ICON_SIZE"
-                            :icon-stroke-width="ICON_STROKE"
-                            :hide-chevron="true"
-                            :text-color="selectedStatus.color"
-                            :icon-color="selectedStatus.color"
-                            variant="chip"
-                            open-class="bg-surface-raised-hover"
-                        >
-                            <li
-                                v-for="option in statusOptions"
-                                :key="option.value"
-                                class="flex items-center gap-2"
-                                :class="option.value === form.status ? 'bg-surface-raised-hover' : ''"
-                                @click="form.status = option.value"
-                            >
-                                <ChartNoAxesColumn
-                                    :size="ICON_SIZE"
-                                    :stroke-width="ICON_STROKE"
-                                    :color="option.color"
-                                    aria-hidden="true"
-                                />
-                                <span :style="{ color: option.color }">{{ option.label }}</span>
-                            </li>
-                        </DropdownMenu>
-
-                        <DropdownMenu
-                            :text="selectedPriority.label"
-                            :icon="Flag"
-                            :icon-size="ICON_SIZE"
-                            :icon-stroke-width="ICON_STROKE"
-                            :hide-chevron="true"
-                            :text-color="selectedPriority.color"
-                            :icon-color="selectedPriority.color"
-                            variant="chip"
-                            open-class="bg-surface-raised-hover"
-                        >
-                            <li
-                                v-for="option in priorityOptions"
-                                :key="option.label"
-                                class="flex items-center gap-2"
-                                :class="option.value === form.priority ? 'bg-surface-raised-hover' : ''"
-                                @click="form.priority = option.value"
-                            >
-                                <Flag
-                                    :size="ICON_SIZE"
-                                    :stroke-width="ICON_STROKE"
-                                    :color="option.color"
-                                    aria-hidden="true"
-                                />
-                                <span :style="{ color: option.color }">{{ option.label }}</span>
-                            </li>
-                        </DropdownMenu>
-
-                        <DropdownMenu
-                            :text="assigneeName ?? 'Assignee'"
-                            title="Assignee"
-                            :icon="User"
-                            :icon-size="ICON_SIZE"
-                            :icon-stroke-width="ICON_STROKE"
-                            :hide-chevron="true"
-                            :text-color="assigneeName ? primaryColor : mutedColor"
-                            :icon-color="assigneeName ? primaryColor : mutedColor"
-                            variant="chip"
-                            open-class="bg-surface-raised-hover"
-                        >
-                            <li
-                                :class="form.assigneeId === null ? 'bg-surface-raised-hover' : ''"
-                                @click="form.assigneeId = null"
-                            >
-                                Unassigned
-                            </li>
-                            <li
-                                v-for="member in members"
-                                :key="member.member_id"
-                                :class="member.member_id === form.assigneeId ? 'bg-surface-raised-hover' : ''"
-                                @click="form.assigneeId = member.member_id"
-                            >
-                                {{ member.username }}
-                            </li>
-                        </DropdownMenu>
-
-                        <!-- Native picker for now, custom date picker comes later -->
-                        <DropdownMenu
-                            :text="form.dueDate || 'Due date'"
-                            title="Due date"
-                            :icon="CalendarDays"
-                            :icon-size="ICON_SIZE"
-                            :icon-stroke-width="ICON_STROKE"
-                            :hide-chevron="true"
-                            :hide-on-click="false"
-                            :text-color="form.dueDate ? primaryColor : mutedColor"
-                            :icon-color="form.dueDate ? primaryColor : mutedColor"
-                            variant="chip"
-                            open-class="bg-surface-raised-hover"
-                        >
-                            <li>
-                                <input
-                                    v-model="form.dueDate"
-                                    type="date"
-                                    @change="formErrors.dueDate = ''"
-                                    :min="todayIsoDate()"
-                                    aria-label="Due date"
-                                    class="w-full bg-transparent text-foreground-primary scheme-dark outline-none"
-                                />
-                            </li>
-                        </DropdownMenu>
-
-                        <DropdownMenu
-                            :text="selectedEffort.label"
-                            :icon="BicepsFlexed"
-                            :icon-size="ICON_SIZE"
-                            :icon-stroke-width="ICON_STROKE"
-                            :hide-chevron="true"
-                            :text-color="selectedEffort.color"
-                            :icon-color="selectedEffort.color"
-                            variant="chip"
-                            open-class="bg-surface-raised-hover"
-                        >
-                            <li
-                                v-for="option in effortOptions"
-                                :key="option.label"
-                                class="flex items-center gap-2"
-                                :class="option.value === form.effort ? 'bg-surface-raised-hover' : ''"
-                                @click="form.effort = option.value"
-                            >
-                                <BicepsFlexed
-                                    :size="ICON_SIZE"
-                                    :stroke-width="ICON_STROKE"
-                                    :color="option.color"
-                                    aria-hidden="true"
-                                />
-                                <span :style="{ color: option.color }">{{ option.label }}</span>
-                            </li>
-                        </DropdownMenu>
-
-                        <!-- Layers (placeholder, not implemented yet) -->
-                        <DropdownMenu
-                            text="Layers"
-                            :icon="Layers"
-                            :icon-size="ICON_SIZE"
-                            :icon-stroke-width="ICON_STROKE"
-                            :icon-color="mutedColor"
-                            :icon-only="true"
-                            class="h-9"
-                            :hide-chevron="true"
-                            variant="chip"
-                            open-class="bg-surface-raised-hover"
-                        >
-                            <!--
-                            New layer table needed. Will be applied later, now hardcoded
-                            -->
-                            <li>Layer 1</li>
-                            <li>Layer 2</li>
-                            <li>Layer 3</li>
-                            <li>Layer 4</li>
-                        </DropdownMenu>
-                    </div>
-
-                    <div class="mt-2 flex flex-wrap items-center gap-2">
-                        <Switch
-                            v-model="form.shouldReview"
-                            label="Review"
-                            class="h-9 pr-1"
-                            @update:model-value="onShouldReviewChange"
-                        />
-
-                        <template v-if="form.shouldReview">
-                            <DropdownMenu
-                                :text="reviewerName ?? 'Reviewer'"
-                                title="Reviewer"
-                                :icon="UserCheck"
-                                :icon-size="ICON_SIZE"
-                                :icon-stroke-width="ICON_STROKE"
-                                :hide-chevron="true"
-                                :text-color="reviewerName ? primaryColor : mutedColor"
-                                :icon-color="reviewerName ? primaryColor : mutedColor"
-                                variant="chip"
-                                open-class="bg-surface-raised-hover"
-                            >
-                                <li
-                                    :class="form.reviewerId === null ? 'bg-surface-raised-hover' : ''"
-                                    @click="form.reviewerId = null"
-                                >
-                                    No reviewer
-                                </li>
-                                <li
-                                    v-for="member in members"
-                                    :key="member.member_id"
-                                    :class="member.member_id === form.reviewerId ? 'bg-surface-raised-hover' : ''"
-                                    @click="form.reviewerId = member.member_id; formErrors.reviewer = ''"
-                                >
-                                    {{ member.username }}
-                                </li>
-                            </DropdownMenu>
-
-                            <!-- Native picker for now, custom date picker comes later -->
-                            <DropdownMenu
-                                :text="form.reviewDate || 'Review date'"
-                                title="Review date"
-                                :icon="CalendarCheck"
-                                :icon-size="ICON_SIZE"
-                                :icon-stroke-width="ICON_STROKE"
-                                :hide-chevron="true"
-                                :hide-on-click="false"
-                                :text-color="form.reviewDate ? primaryColor : mutedColor"
-                                :icon-color="form.reviewDate ? primaryColor : mutedColor"
-                                variant="chip"
-                                open-class="bg-surface-raised-hover"
-                            >
-                                <li>
-                                    <input
-                                        v-model="form.reviewDate"
-                                        type="date"
-                                        @change="formErrors.reviewDate = ''"
-                                        :min="todayIsoDate()"
-                                        aria-label="Review date"
-                                        class="w-full bg-transparent text-foreground-primary scheme-dark outline-none"
-                                    />
-                                </li>
-                            </DropdownMenu>
-                        </template>
-                    </div>
-
-                    <p
-                        v-if="propertyErrors"
-                        class="mt-2 text-sm text-red-700"
+                    <div
+                        data-collapsible
+                        class="min-h-0"
+                        :class="{ 'overflow-hidden': isDescriptionExpanded || isResizing }"
                     >
-                        {{ propertyErrors }}
-                    </p>
+                        <div
+                            role="group"
+                            aria-label="Task properties"
+                            class="px-3 pb-3"
+                        >
+                            <div class="flex flex-wrap items-center gap-2">
+                                <DropdownMenu
+                                    :text="selectedStatus.label"
+                                    :icon="ChartNoAxesColumn"
+                                    :icon-size="ICON_SIZE"
+                                    :icon-stroke-width="ICON_STROKE"
+                                    :hide-chevron="true"
+                                    :text-color="selectedStatus.color"
+                                    :icon-color="selectedStatus.color"
+                                    variant="chip"
+                                    open-class="bg-surface-raised-hover"
+                                >
+                                    <li
+                                        v-for="option in statusOptions"
+                                        :key="option.value"
+                                        class="flex items-center gap-2"
+                                        :class="option.value === form.status ? 'bg-surface-raised-hover' : ''"
+                                        @click="form.status = option.value"
+                                    >
+                                        <ChartNoAxesColumn
+                                            :size="ICON_SIZE"
+                                            :stroke-width="ICON_STROKE"
+                                            :color="option.color"
+                                            aria-hidden="true"
+                                        />
+                                        <span :style="{ color: option.color }">{{ option.label }}</span>
+                                    </li>
+                                </DropdownMenu>
+
+                                <DropdownMenu
+                                    :text="selectedPriority.label"
+                                    :icon="Flag"
+                                    :icon-size="ICON_SIZE"
+                                    :icon-stroke-width="ICON_STROKE"
+                                    :hide-chevron="true"
+                                    :text-color="selectedPriority.color"
+                                    :icon-color="selectedPriority.color"
+                                    variant="chip"
+                                    open-class="bg-surface-raised-hover"
+                                >
+                                    <li
+                                        v-for="option in priorityOptions"
+                                        :key="option.label"
+                                        class="flex items-center gap-2"
+                                        :class="option.value === form.priority ? 'bg-surface-raised-hover' : ''"
+                                        @click="form.priority = option.value"
+                                    >
+                                        <Flag
+                                            :size="ICON_SIZE"
+                                            :stroke-width="ICON_STROKE"
+                                            :color="option.color"
+                                            aria-hidden="true"
+                                        />
+                                        <span :style="{ color: option.color }">{{ option.label }}</span>
+                                    </li>
+                                </DropdownMenu>
+
+                                <DropdownMenu
+                                    :text="assigneeName ?? 'Assignee'"
+                                    title="Assignee"
+                                    :icon="User"
+                                    :icon-size="ICON_SIZE"
+                                    :icon-stroke-width="ICON_STROKE"
+                                    :hide-chevron="true"
+                                    :text-color="assigneeName ? primaryColor : mutedColor"
+                                    :icon-color="assigneeName ? primaryColor : mutedColor"
+                                    variant="chip"
+                                    open-class="bg-surface-raised-hover"
+                                >
+                                    <li
+                                        :class="form.assigneeId === null ? 'bg-surface-raised-hover' : ''"
+                                        @click="form.assigneeId = null"
+                                    >
+                                        Unassigned
+                                    </li>
+                                    <li
+                                        v-for="member in members"
+                                        :key="member.member_id"
+                                        :class="member.member_id === form.assigneeId ? 'bg-surface-raised-hover' : ''"
+                                        @click="form.assigneeId = member.member_id"
+                                    >
+                                        {{ member.username }}
+                                    </li>
+                                </DropdownMenu>
+
+                                <!-- Native picker for now, custom date picker comes later -->
+                                <DropdownMenu
+                                    :text="form.dueDate || 'Due date'"
+                                    title="Due date"
+                                    :icon="CalendarDays"
+                                    :icon-size="ICON_SIZE"
+                                    :icon-stroke-width="ICON_STROKE"
+                                    :hide-chevron="true"
+                                    :hide-on-click="false"
+                                    :text-color="form.dueDate ? primaryColor : mutedColor"
+                                    :icon-color="form.dueDate ? primaryColor : mutedColor"
+                                    variant="chip"
+                                    open-class="bg-surface-raised-hover"
+                                >
+                                    <li>
+                                        <input
+                                            v-model="form.dueDate"
+                                            type="date"
+                                            @change="formErrors.dueDate = ''"
+                                            :min="todayIsoDate()"
+                                            aria-label="Due date"
+                                            class="w-full bg-transparent text-foreground-primary scheme-dark outline-none"
+                                        />
+                                    </li>
+                                </DropdownMenu>
+
+                                <DropdownMenu
+                                    :text="selectedEffort.label"
+                                    :icon="BicepsFlexed"
+                                    :icon-size="ICON_SIZE"
+                                    :icon-stroke-width="ICON_STROKE"
+                                    :hide-chevron="true"
+                                    :text-color="selectedEffort.color"
+                                    :icon-color="selectedEffort.color"
+                                    variant="chip"
+                                    open-class="bg-surface-raised-hover"
+                                >
+                                    <li
+                                        v-for="option in effortOptions"
+                                        :key="option.label"
+                                        class="flex items-center gap-2"
+                                        :class="option.value === form.effort ? 'bg-surface-raised-hover' : ''"
+                                        @click="form.effort = option.value"
+                                    >
+                                        <BicepsFlexed
+                                            :size="ICON_SIZE"
+                                            :stroke-width="ICON_STROKE"
+                                            :color="option.color"
+                                            aria-hidden="true"
+                                        />
+                                        <span :style="{ color: option.color }">{{ option.label }}</span>
+                                    </li>
+                                </DropdownMenu>
+
+                                <!-- Layers (placeholder, not implemented yet) -->
+                                <DropdownMenu
+                                    text="Layers"
+                                    :icon="Layers"
+                                    :icon-size="ICON_SIZE"
+                                    :icon-stroke-width="ICON_STROKE"
+                                    :icon-color="mutedColor"
+                                    :icon-only="true"
+                                    class="h-9"
+                                    :hide-chevron="true"
+                                    variant="chip"
+                                    open-class="bg-surface-raised-hover"
+                                >
+                                    <!--
+                                    New layer table needed. Will be applied later, now hardcoded
+                                    -->
+                                    <li>Layer 1</li>
+                                    <li>Layer 2</li>
+                                    <li>Layer 3</li>
+                                    <li>Layer 4</li>
+                                </DropdownMenu>
+                            </div>
+
+                            <div class="mt-2 flex flex-wrap items-center gap-2">
+                                <Switch
+                                    v-model="form.shouldReview"
+                                    label="Review"
+                                    class="h-9 pr-1"
+                                    @update:model-value="onShouldReviewChange"
+                                />
+
+                                <template v-if="form.shouldReview">
+                                    <DropdownMenu
+                                        :text="reviewerName ?? 'Reviewer'"
+                                        title="Reviewer"
+                                        :icon="UserCheck"
+                                        :icon-size="ICON_SIZE"
+                                        :icon-stroke-width="ICON_STROKE"
+                                        :hide-chevron="true"
+                                        :text-color="reviewerName ? primaryColor : mutedColor"
+                                        :icon-color="reviewerName ? primaryColor : mutedColor"
+                                        variant="chip"
+                                        open-class="bg-surface-raised-hover"
+                                    >
+                                        <li
+                                            :class="form.reviewerId === null ? 'bg-surface-raised-hover' : ''"
+                                            @click="form.reviewerId = null"
+                                        >
+                                            No reviewer
+                                        </li>
+                                        <li
+                                            v-for="member in members"
+                                            :key="member.member_id"
+                                            :class="member.member_id === form.reviewerId ? 'bg-surface-raised-hover' : ''"
+                                            @click="form.reviewerId = member.member_id; formErrors.reviewer = ''"
+                                        >
+                                            {{ member.username }}
+                                        </li>
+                                    </DropdownMenu>
+
+                                    <!-- Native picker for now, custom date picker comes later -->
+                                    <DropdownMenu
+                                        :text="form.reviewDate || 'Review date'"
+                                        title="Review date"
+                                        :icon="CalendarCheck"
+                                        :icon-size="ICON_SIZE"
+                                        :icon-stroke-width="ICON_STROKE"
+                                        :hide-chevron="true"
+                                        :hide-on-click="false"
+                                        :text-color="form.reviewDate ? primaryColor : mutedColor"
+                                        :icon-color="form.reviewDate ? primaryColor : mutedColor"
+                                        variant="chip"
+                                        open-class="bg-surface-raised-hover"
+                                    >
+                                        <li>
+                                            <input
+                                                v-model="form.reviewDate"
+                                                type="date"
+                                                @change="formErrors.reviewDate = ''"
+                                                :min="todayIsoDate()"
+                                                aria-label="Review date"
+                                                class="w-full bg-transparent text-foreground-primary scheme-dark outline-none"
+                                            />
+                                        </li>
+                                    </DropdownMenu>
+                                </template>
+                            </div>
+
+                            <p
+                                v-if="propertyErrors"
+                                class="mt-2 text-sm text-red-700"
+                            >
+                                {{ propertyErrors }}
+                            </p>
+                        </div>
+                    </div>
                 </div>
 
                 <footer class="
