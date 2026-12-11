@@ -250,23 +250,6 @@ onMounted(() => {
 onUnmounted(() => {
     document.removeEventListener('keydown', onDocumentKeydown)
 })
-
-/*
-TODO: Markdown description editor (spec: PRD.md, section "Markdown Fields")
-
-Installed:
-- @github/markdown-toolbar-element: toolbar (registered in main.ts);
-- markdown-it + markdown-it-task-lists: render Markdown to HTML (view mode)
-- dompurify: sanitize rendered HTML
-- @tailwindcss/typography: `prose` styles for rendered Markdown (enabled in global.css)
-Vite config already treats `markdown-toolbar` and `md-*` as custom elements.
-
-Steps:
-1. [X] Frame + toolbar: MarkdownField.vue (bordered wrapper, toolbar on top, textarea below), use it here
-2. [X] Keydown handler: Ctrl + B / Ctrl + I, Enter list continuation, Tab / Shift+Tab, Ctrl+Enter
-3. [X] Expand animation: button in toolbar, modal to 80vh and +10vw
-4. [ ] View mode: markdown-it + DOMPurify + prose (later, with Task detail)
-*/
 </script>
 
 <template>
