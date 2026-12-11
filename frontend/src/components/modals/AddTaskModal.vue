@@ -244,17 +244,6 @@ Steps:
 2. [X] Keydown handler: Ctrl + B / Ctrl + I, Enter list continuation, Tab / Shift+Tab, Ctrl+Enter
 3. [X] Expand animation: button in toolbar, modal to 80vh and +10vw
 4. [ ] View mode: markdown-it + DOMPurify + prose (later, with Task detail)
-
-MarkdownField keydown bugs:
-- [X] Enter with cursor before/inside the bullet (e.g. pos 0 of "- foo") produces "\n- - foo"; only continue the list when the cursor is after the bullet
-- [X] Space indentation is lost on Enter: "  - foo" (and "  \t- foo") continues without indent, because the tab branch only runs when line[0] === '\t'
-- [X] Caps Lock breaks Ctrl+B / Ctrl+I: event.key is "B" / "I" then
-
-MarkdownField list behavior (rule: on an "empty" line, Enter / Shift+Enter clears it and exits):
-- [ ] Enter on an empty bullet ("- " / "- [ ] ") clears the bullet (indent included) and ends the list, no extra newline
-- [ ] Shift+Enter on a bullet line: new line indented under the item text, no bullet ("\t- foo" -> "\t  ", "\t- [ ] foo" -> "\t      ")
-- [ ] Shift+Enter on a continuation line with text: new line with the same indentation
-- [ ] Shift+Enter on a whitespace-only line: remove the indentation, cursor stays on that line at column 0, no extra newline
 */
 </script>
 

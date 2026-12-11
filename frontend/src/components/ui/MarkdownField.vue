@@ -55,7 +55,7 @@ function wrapText(format: 'bold' | 'italic', start: number, end: number, target:
 
     const text = value.substring(from, to)
     if (format === 'bold') {
-        if (text === "") {
+        if (text === '') {
             return
         } else if (/^\*\*.+\*\*$/.test(text)) {
             target.setRangeText(text.slice(2, -2), from, to, 'select')
@@ -63,7 +63,7 @@ function wrapText(format: 'bold' | 'italic', start: number, end: number, target:
             target.setRangeText(`**${text}**`, from, to, 'select')
         }
     } else if (format === 'italic') {
-        if (text === "") {
+        if (text === '') {
             return
         } else if (/^\*\*\*.+\*\*\*$/.test(text)) {
             target.setRangeText(text.slice(1, -1), from, to, 'select')
@@ -101,7 +101,7 @@ function onEditorKeydown(event: KeyboardEvent): void {
     } else if (event.ctrlKey && event.key === 'Enter') {
         emit('submit')
     } else if (event.shiftKey && event.key === 'Enter') {
-        return
+        handleShiftEnter(event, start, end)
     } else if (event.key === 'Enter') {
         handleEnter(event, start, end)
     } else if (event.shiftKey && event.key === 'Tab') {
@@ -137,7 +137,10 @@ function handleEnter(event: KeyboardEvent, start: number, end: number): void {
     const indent = line.match(/^[ \t]*/)![0]
     const lineStart = value.slice(0, start).lastIndexOf('\n') + 1
 
-    if (/^[ \t]*[*+-]./.test(line) && start - lineStart <= indent.length + 1) {
+    if (/^[ \t]*([*+-]\s+(\[[ xX]\]\s*)?)?$/.test(line)) {
+        event.preventDefault()
+        target.setRangeText('', lineStart, lineStart + line.length, 'start')
+    } else if (/^[ \t]*[*+-]./.test(line) && start - lineStart <= indent.length + 1) {
         event.preventDefault()
 
         let spaces = 0
@@ -151,6 +154,37 @@ function handleEnter(event: KeyboardEvent, start: number, end: number): void {
 
         const bulletPoint = line.trimStart()[0]
         target.setRangeText(`\n${indent}${bulletPoint} ${checkbox}`, start, end, 'end')
+    }
+}
+
+function handleShiftEnter(event: KeyboardEvent, start: number, end: number): void {
+    const target = event.currentTarget as HTMLTextAreaElement | null
+    if (!target) {
+        return
+    }
+
+    const value = target.value
+    const lineStart = value.slice(0, start).lastIndexOf('\n') + 1
+    let lineEnd = value.indexOf('\n', start)
+    if (lineEnd === -1) {
+        lineEnd = value.length
+    }
+    const line = value.slice(lineStart, lineEnd)
+
+    if (line === '') {
+        return
+    }
+
+    event.preventDefault()
+
+    const indent = line.match(/^[ \t]*/)![0]
+    const bullet = line.match(/^[ \t]*([*+-]\s+(\[[ xX]\]\s+)?)/)
+
+    if (bullet) {
+        const marker = ' '.repeat(bullet[1]!.length)
+        target.setRangeText(`\n${indent}${marker}`, start, end, 'end')
+    } else {
+        target.setRangeText(`\n${indent}`, start, end, 'end')
     }
 }
 
@@ -188,6 +222,12 @@ function handleShiftTab(event: KeyboardEvent, start: number, end: number): void 
 
     if (value[newStart] === '\t') {
         target.setRangeText('', newStart, newStart + 1)
+    } else {
+        let spaces = 0
+        while (spaces < 4 && value[newStart + spaces] === ' ') {
+            spaces++
+        }
+        target.setRangeText('', newStart, newStart + spaces)
     }
 }
 </script>
