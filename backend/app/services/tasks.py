@@ -22,7 +22,14 @@ from backend.app.repositories.tasks import (
     get_destination_neighbors,
     rebalance_task_column,
 )
-from backend.app.schemas.task import TaskFilters, TaskQuery, TaskCreate, TaskUpdate, TaskMove
+from backend.app.schemas.task import (
+    TaskFilters,
+    TaskQuery,
+    TaskCreate,
+    TaskUpdate,
+    TaskMove,
+    earliest_allowed_task_date,
+)
 from backend.app.models.task import Task
 from backend.app.models.enums import TaskStatus
 
@@ -130,6 +137,16 @@ class TaskService:
         """
         updates = payload.model_dump(exclude_unset=True)
 
+        # A date that already passed may be sent back unchanged; only a newly set date must not be past.
+        for field in ("review_date", "due_date"):
+            new_date = updates.get(field)
+            if (
+                new_date is not None
+                and new_date != getattr(task, field)
+                and new_date < earliest_allowed_task_date()
+            ):
+                raise InvalidTaskError("Dates cannot be in the past")
+
         if "assignee_member_id" in updates:
             assignee_member_id = updates["assignee_member_id"]
             if assignee_member_id is not None:
@@ -149,8 +166,11 @@ class TaskService:
         # Validates the business rule that you can't have should_review True if no reviewer is assigned and vice-versa
         should_review = updates.get("should_review", task.should_review)
         review_date = updates.get("review_date", task.review_date)
+        due_date = updates.get("due_date", task.due_date)
         if not should_review and review_date is not None:
             raise ApiConflictError("Task with no review cannot have a review date")
+        if review_date is not None and due_date is not None and review_date < due_date:
+            raise ApiConflictError("Review date cannot be before due date")
         if task.status == TaskStatus.REVIEW and not should_review:
             raise ApiConflictError("A task in REVIEW must remain reviewable")
         if should_review and reviewer_member_id is None:

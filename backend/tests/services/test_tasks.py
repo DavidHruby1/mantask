@@ -561,6 +561,7 @@ def test_update_task_passes_partial_update_and_keeps_existing_review(monkeypatch
         reviewer_member_id=60,
         should_review=True,
         review_date=date.max,
+        due_date=None,
     )
     updated_task = SimpleNamespace(id=1, title="Updated title")
     update_task = Mock(return_value=updated_task)
@@ -586,6 +587,7 @@ def test_update_task_accepts_valid_assignee(monkeypatch):
         reviewer_member_id=None,
         should_review=False,
         review_date=None,
+        due_date=None,
     )
     get_member = Mock(return_value=SimpleNamespace(id=50))
     update_task = Mock(return_value=task)
@@ -606,6 +608,7 @@ def test_update_task_accepts_cleared_assignee(monkeypatch):
         reviewer_member_id=None,
         should_review=False,
         review_date=None,
+        due_date=None,
     )
     get_member = Mock()
     update_task = Mock(return_value=task)
@@ -627,6 +630,7 @@ def test_update_task_rejects_invalid_assignee(monkeypatch):
         reviewer_member_id=None,
         should_review=False,
         review_date=None,
+        due_date=None,
     )
     monkeypatch.setattr(
         tasks_service,
@@ -649,6 +653,7 @@ def test_update_task_accepts_reviewer_for_reviewed_task(monkeypatch):
         reviewer_member_id=None,
         should_review=False,
         review_date=None,
+        due_date=None,
     )
     get_member = Mock(return_value=SimpleNamespace(id=60))
     update_task = Mock(return_value=task)
@@ -676,6 +681,7 @@ def test_update_task_accepts_cleared_reviewer(monkeypatch):
         reviewer_member_id=60,
         should_review=True,
         review_date=date.max,
+        due_date=None,
     )
     get_member = Mock()
     update_task = Mock(return_value=task)
@@ -712,6 +718,7 @@ def test_update_task_rejects_invalid_reviewer(monkeypatch):
         reviewer_member_id=None,
         should_review=False,
         review_date=None,
+        due_date=None,
     )
     monkeypatch.setattr(
         tasks_service,
@@ -739,6 +746,7 @@ def test_update_task_rejects_review_date_without_review(monkeypatch):
         reviewer_member_id=None,
         should_review=False,
         review_date=None,
+        due_date=None,
     )
     monkeypatch.setattr(tasks_service, "update_task_repository", update_task)
 
@@ -758,6 +766,89 @@ def test_update_task_rejects_review_date_without_review(monkeypatch):
     update_task.assert_not_called()
 
 
+@pytest.mark.parametrize(
+    ("stored", "payload"),
+    [
+        ({"review_date": None, "due_date": None}, {"review_date": date(2099, 1, 1), "due_date": date(2099, 1, 2)}),
+        ({"review_date": date(2099, 1, 1), "due_date": None}, {"due_date": date(2099, 1, 2)}),
+        ({"review_date": None, "due_date": date(2099, 1, 2)}, {"review_date": date(2099, 1, 1)}),
+    ],
+)
+def test_update_task_rejects_review_date_before_due_date(monkeypatch, stored, payload):
+    db = Mock(spec=Session)
+    update_task = Mock()
+    task = SimpleNamespace(
+        team_id=20,
+        status=TaskStatus.BACKLOG,
+        reviewer_member_id=60,
+        should_review=True,
+        **stored,
+    )
+    monkeypatch.setattr(tasks_service, "update_task_repository", update_task)
+
+    with pytest.raises(ApiConflictError, match="Review date cannot be before due date"):
+        TaskService().update_task(db, task, TaskUpdate(**payload))
+
+    update_task.assert_not_called()
+
+
+@pytest.mark.parametrize("field", ["review_date", "due_date"])
+def test_update_task_rejects_new_past_date(monkeypatch, field):
+    db = Mock(spec=Session)
+    update_task = Mock()
+    task = SimpleNamespace(
+        team_id=20,
+        status=TaskStatus.BACKLOG,
+        reviewer_member_id=60,
+        should_review=True,
+        review_date=None,
+        due_date=None,
+    )
+    monkeypatch.setattr(tasks_service, "update_task_repository", update_task)
+
+    with pytest.raises(InvalidTaskError, match="Dates cannot be in the past"):
+        TaskService().update_task(db, task, TaskUpdate(**{field: date(2000, 1, 1)}))
+
+    update_task.assert_not_called()
+
+
+def test_update_task_accepts_unchanged_past_date(monkeypatch):
+    db = Mock(spec=Session)
+    update_task = Mock()
+    task = SimpleNamespace(
+        team_id=20,
+        status=TaskStatus.BACKLOG,
+        reviewer_member_id=60,
+        should_review=True,
+        review_date=date(2000, 1, 2),
+        due_date=date(2000, 1, 1),
+    )
+    monkeypatch.setattr(tasks_service, "update_task_repository", update_task)
+    payload = {"title": "Renamed", "due_date": date(2000, 1, 1), "review_date": date(2000, 1, 2)}
+
+    TaskService().update_task(db, task, TaskUpdate(**payload))
+
+    update_task.assert_called_once_with(task, payload)
+
+
+def test_update_task_accepts_review_date_on_due_date(monkeypatch):
+    db = Mock(spec=Session)
+    update_task = Mock()
+    task = SimpleNamespace(
+        team_id=20,
+        status=TaskStatus.BACKLOG,
+        reviewer_member_id=60,
+        should_review=True,
+        review_date=date(2099, 1, 1),
+        due_date=None,
+    )
+    monkeypatch.setattr(tasks_service, "update_task_repository", update_task)
+
+    TaskService().update_task(db, task, TaskUpdate(due_date=date(2099, 1, 1)))
+
+    update_task.assert_called_once_with(task, {"due_date": date(2099, 1, 1)})
+
+
 def test_update_task_rejects_review_without_reviewer(monkeypatch):
     db = Mock(spec=Session)
     update_task = Mock()
@@ -767,6 +858,7 @@ def test_update_task_rejects_review_without_reviewer(monkeypatch):
         reviewer_member_id=None,
         should_review=False,
         review_date=None,
+        due_date=None,
     )
     monkeypatch.setattr(tasks_service, "update_task_repository", update_task)
 
@@ -785,6 +877,7 @@ def test_update_task_rejects_reviewer_without_review(monkeypatch):
         reviewer_member_id=60,
         should_review=True,
         review_date=None,
+        due_date=None,
     )
     monkeypatch.setattr(tasks_service, "update_task_repository", update_task)
 
@@ -806,6 +899,7 @@ def test_update_task_keeps_task_in_review_reviewable(monkeypatch):
         reviewer_member_id=60,
         should_review=True,
         review_date=None,
+        due_date=None,
     )
     monkeypatch.setattr(tasks_service, "update_task_repository", update_task)
 

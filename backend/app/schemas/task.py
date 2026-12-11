@@ -1,7 +1,9 @@
 from typing import Self
 from datetime import (
     date,
-    datetime
+    datetime,
+    timedelta,
+    timezone,
 )
 
 from pydantic import (
@@ -13,6 +15,15 @@ from pydantic import (
 )
 
 from backend.app.models.enums import TaskEffort, TaskPriority, TaskStatus
+
+
+def earliest_allowed_task_date() -> date:
+    """Return the oldest date a client may still call "today".
+
+    Clients pick dates in their own time zone, which can be up to one day behind UTC,
+    so one day of tolerance keeps a valid local "today" from being rejected as past.
+    """
+    return datetime.now(timezone.utc).date() - timedelta(days=1)
 
 
 class TaskCreate(BaseModel):
@@ -51,7 +62,7 @@ class TaskCreate(BaseModel):
     @field_validator("review_date", "due_date")
     @classmethod
     def validate_dates(cls, date_value: date | None) -> date | None:
-        if date_value is not None and date_value < date.today():
+        if date_value is not None and date_value < earliest_allowed_task_date():
             raise ValueError("Dates cannot be in the past")
         return date_value
 
@@ -73,6 +84,12 @@ class TaskCreate(BaseModel):
             raise ValueError("Review must have a reviewer")
         if not self.should_review and self.reviewer_member_id is not None:
             raise ValueError("Review cannot not have a reviewer")
+        if (
+            self.review_date is not None
+            and self.due_date is not None
+            and self.review_date < self.due_date
+        ):
+            raise ValueError("Review date cannot be before due date")
         return self
 
 
@@ -107,12 +124,7 @@ class TaskUpdate(BaseModel):
             raise ValueError("Layer cannot be empty or whitespace")
         return layer.lower().strip()
 
-    @field_validator("review_date", "due_date")
-    @classmethod
-    def validate_dates(cls, date_value: date | None) -> date | None:
-        if date_value is not None and date_value < date.today():
-            raise ValueError("Dates cannot be in the past")
-        return date_value
+    # Past dates are checked in the task service, which can tell a new date from an unchanged one.
 
     @model_validator(mode="before")
     @classmethod

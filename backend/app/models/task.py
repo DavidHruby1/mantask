@@ -59,7 +59,11 @@ class Task(Base):
             "OR"
             "(should_review = FALSE AND reviewer_member_id IS NULL)",
             name="should_review_must_have_reviewer",
-        ), 
+        ),
+        CheckConstraint(
+            "review_date IS NULL OR due_date IS NULL OR review_date >= due_date",
+            name="task_review_date_not_before_due_date",
+        ),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
