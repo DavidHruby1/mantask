@@ -11,7 +11,6 @@ import {
     Maximize2,
     Minimize2,
 } from '@lucide/vue'
-import { argv0 } from 'process';
 
 type Props = {
     descriptionError?: string
