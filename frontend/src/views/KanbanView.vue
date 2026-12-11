@@ -254,7 +254,7 @@ watch(selectedTeamId, async (teamId) => {
         <div class="kanban">
             <div
                 v-for="column in statusColumns" :key="column.status"
-                class="bg-zinc-900 rounded-lg p-2"
+                class="bg-column-gradient rounded-lg p-2"
             >
                 <div class="flex justify-between items-center px-1">
                     <span class="text-lg">{{ column.label }}</span>

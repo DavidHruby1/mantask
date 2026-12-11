@@ -74,6 +74,14 @@
         var(--color-accent-muted) 0%,
         var(--color-accent-deep) 100%
     );
+
+    /* Kanban status column: dark at the top, easing into a lighter, slightly cool tone at the bottom. */
+    --background-image-column-gradient: linear-gradient(
+        180deg,
+        #0d0e10 0%,
+        #18181b 45%,
+        #262a31 100%
+    );
 }
 
 /* One keyboard focus style for every focusable element. Opt out per element with `outline-none`. */
