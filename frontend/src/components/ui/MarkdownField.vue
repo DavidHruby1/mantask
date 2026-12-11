@@ -11,6 +11,7 @@ import {
     Maximize2,
     Minimize2,
 } from '@lucide/vue'
+import { argv0 } from 'process';
 
 type Props = {
     descriptionError?: string
@@ -133,26 +134,23 @@ function handleEnter(event: KeyboardEvent, start: number, end: number): void {
     }
 
     const checkbox = /^\s*[*+-]\s\[[ xX]\]\s/.test(line) ? '[ ] ' : ''
+    const indent = line.match(/^[ \t]*/)![0]
+    const lineStart = value.slice(0, start).lastIndexOf('\n') + 1
 
-    if (/^\s*[*+-]\s/.test(line) && line[0] === '\t') {
+    if (/^[ \t]*[*+-]./.test(line) && start - lineStart <= indent.length + 1) {
         event.preventDefault()
 
-        const bulletPoint = line.trimStart()[0]
-
-        let tabCount = 0
-        for (let i = 0; i < line.length; i++) {
-            if (line[i] === '\t') {
-                tabCount++
-            }
+        let spaces = 0
+        while (value[end + spaces] === ' ' || value[end + spaces] === '\t') {
+            spaces++
         }
 
-        const tabs = '\t'.repeat(tabCount)
-        target.setRangeText(`\n${tabs}${bulletPoint} ${checkbox}`, start, end, 'end')
-    } else if (/^\s*[*+-]\s/.test(line)) {
+        target.setRangeText(`\n${indent}`, start, end + spaces, 'end')
+    } else if (/^[ \t]*[*+-]\s/.test(line)) {
         event.preventDefault()
 
         const bulletPoint = line.trimStart()[0]
-        target.setRangeText(`\n${bulletPoint} ${checkbox}`, start, end, 'end')
+        target.setRangeText(`\n${indent}${bulletPoint} ${checkbox}`, start, end, 'end')
     }
 }
 

@@ -246,9 +246,9 @@ Steps:
 4. [ ] View mode: markdown-it + DOMPurify + prose (later, with Task detail)
 
 MarkdownField keydown bugs:
-- [ ] Enter with cursor before/inside the bullet (e.g. pos 0 of "- foo") produces "\n- - foo"; only continue the list when the cursor is after the bullet
-- [ ] Space indentation is lost on Enter: "  - foo" (and "  \t- foo") continues without indent, because the tab branch only runs when line[0] === '\t'
-- [ ] Caps Lock breaks Ctrl+B / Ctrl+I: event.key is "B" / "I" then
+- [X] Enter with cursor before/inside the bullet (e.g. pos 0 of "- foo") produces "\n- - foo"; only continue the list when the cursor is after the bullet
+- [X] Space indentation is lost on Enter: "  - foo" (and "  \t- foo") continues without indent, because the tab branch only runs when line[0] === '\t'
+- [X] Caps Lock breaks Ctrl+B / Ctrl+I: event.key is "B" / "I" then
 
 MarkdownField list behavior (rule: on an "empty" line, Enter / Shift+Enter clears it and exits):
 - [ ] Enter on an empty bullet ("- " / "- [ ] ") clears the bullet (indent included) and ends the list, no extra newline
