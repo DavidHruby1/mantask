@@ -3,18 +3,18 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import {
-    validateBootstrapSecret,
-    validateEmail,
-    validateOrganizationOrTeamName,
-    validatePassword,
-    validateUsername,
+    bootstrapSecretError,
+    emailError,
+    nameError,
+    passwordError,
+    usernameError,
 } from '@/utils/validation'
+import { useFormErrors } from '@/composables/useFormErrors'
 
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 
-import type { BootstrapSetup, FormErrors } from '@/interfaces'
-
+import type { BootstrapSetup } from '@/interfaces'
 
 const authStore = useAuthStore()
 const router = useRouter()
@@ -24,40 +24,18 @@ const password = ref<string>('')
 const organization = ref<string>('')
 const team = ref<string>('')
 const bootstrapSecret = ref<string>('')
-const formErrors = ref<FormErrors>({
-    username: '',
-    email: '',
-    password: '',
-    organization: '',
-    team: '',
-    bootstrapSecret: '',
-})
 const isSubmitting = ref(false)
-
-
-function validateBootstrapForm(): boolean {
-    const results = [
-        validateUsername(username.value, formErrors.value),
-        validateEmail(email.value, formErrors.value),
-        validatePassword(password.value, formErrors.value),
-        validateOrganizationOrTeamName(
-            organization.value,
-            'organization',
-            formErrors.value,
-        ),
-        validateOrganizationOrTeamName(
-            team.value,
-            'team',
-            formErrors.value,
-        ),
-        validateBootstrapSecret(bootstrapSecret.value, formErrors.value),
-    ]
-
-    return results.every(Boolean)
-}
+const { errors, validateField, validateAll, clearError } = useFormErrors({
+    username: () => usernameError(username.value),
+    email: () => emailError(email.value),
+    password: () => passwordError(password.value),
+    organization: () => nameError(organization.value, 'Organization name'),
+    team: () => nameError(team.value, 'Team name'),
+    bootstrapSecret: () => bootstrapSecretError(bootstrapSecret.value),
+})
 
 async function handleBootstrapSubmit() {
-    if (isSubmitting.value || !validateBootstrapForm()) return
+    if (isSubmitting.value || !validateAll()) return
 
     isSubmitting.value = true
 
@@ -92,11 +70,15 @@ async function handleBootstrapSubmit() {
             :aria-busy="isSubmitting"
             @submit.prevent="handleBootstrapSubmit"
         >
-            <h3 class="mb-0 font-sans text-2xl font-semibold tracking-normal text-foreground-primary antialiased">
+            <h3
+                class="mb-0 font-sans text-2xl font-semibold tracking-normal text-foreground-primary antialiased"
+            >
                 Set up Mantask
             </h3>
 
-            <p class="mb-5 text-center font-sans text-sm leading-5 font-normal tracking-normal text-foreground-muted antialiased">
+            <p
+                class="mb-5 text-center font-sans text-sm leading-5 font-normal tracking-normal text-foreground-muted antialiased"
+            >
                 Claim this Mantask instance and become owner.
             </p>
 
@@ -106,12 +88,8 @@ async function handleBootstrapSubmit() {
                 aria-label="Username"
                 type="text"
                 placeholder="Username"
-                :error="formErrors.username"
-                @blur="
-                    username.trim() === ''
-                        ? (formErrors.username = '')
-                        : validateUsername(username, formErrors)
-                "
+                :error="errors.username"
+                @blur="username.trim() === '' ? clearError('username') : validateField('username')"
             />
             <Input
                 v-model="email"
@@ -119,12 +97,8 @@ async function handleBootstrapSubmit() {
                 aria-label="Email address"
                 type="email"
                 placeholder="Email address"
-                :error="formErrors.email"
-                @blur="
-                    email.trim() === ''
-                        ? (formErrors.email = '')
-                        : validateEmail(email, formErrors)
-                "
+                :error="errors.email"
+                @blur="email.trim() === '' ? clearError('email') : validateField('email')"
             />
             <Input
                 v-model="password"
@@ -132,12 +106,8 @@ async function handleBootstrapSubmit() {
                 aria-label="Password"
                 type="password"
                 placeholder="Password"
-                :error="formErrors.password"
-                @blur="
-                    password === ''
-                        ? (formErrors.password = '')
-                        : validatePassword(password, formErrors)
-                "
+                :error="errors.password"
+                @blur="password === '' ? clearError('password') : validateField('password')"
             />
             <Input
                 v-model="organization"
@@ -145,11 +115,11 @@ async function handleBootstrapSubmit() {
                 aria-label="Organization name"
                 type="text"
                 placeholder="Organization name"
-                :error="formErrors.organization"
+                :error="errors.organization"
                 @blur="
                     organization.trim() === ''
-                        ? (formErrors.organization = '')
-                        : validateOrganizationOrTeamName(organization, 'organization', formErrors)
+                        ? clearError('organization')
+                        : validateField('organization')
                 "
             />
             <Input
@@ -158,12 +128,8 @@ async function handleBootstrapSubmit() {
                 aria-label="Team name"
                 type="text"
                 placeholder="Team name"
-                :error="formErrors.team"
-                @blur="
-                    team.trim() === ''
-                        ? (formErrors.team = '')
-                        : validateOrganizationOrTeamName(team, 'team', formErrors)
-                "
+                :error="errors.team"
+                @blur="team.trim() === '' ? clearError('team') : validateField('team')"
             />
             <Input
                 v-model="bootstrapSecret"
@@ -171,20 +137,15 @@ async function handleBootstrapSubmit() {
                 aria-label="Bootstrap secret"
                 type="password"
                 placeholder="Bootstrap secret"
-                :error="formErrors.bootstrapSecret"
+                :error="errors.bootstrapSecret"
                 @blur="
                     bootstrapSecret === ''
-                        ? (formErrors.bootstrapSecret = '')
-                        : validateBootstrapSecret(bootstrapSecret, formErrors)
+                        ? clearError('bootstrapSecret')
+                        : validateField('bootstrapSecret')
                 "
             />
 
-            <Button
-                type="submit"
-                variant="glass"
-                size="lg"
-                :disabled="isSubmitting"
-            >
+            <Button type="submit" variant="glass" size="lg" :disabled="isSubmitting">
                 {{ isSubmitting ? 'Creating owner account...' : 'Create owner account' }}
             </Button>
         </form>

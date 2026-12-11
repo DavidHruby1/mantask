@@ -11,8 +11,16 @@ import {
     X, Flag, ChartNoAxesColumn, BicepsFlexed, Layers, User, UserCheck, CalendarDays, CalendarCheck, ChevronRight,
 } from '@lucide/vue'
 import { TaskStatus, TaskPriority, TaskEffort } from '@/interfaces'
-import type { AllowedStatus, FormErrors, TaskCreate } from '@/interfaces'
-import { todayIsoDate, validateTaskForm } from '@/utils/validation'
+import type { AllowedStatus, TaskCreate } from '@/interfaces'
+import {
+    reviewDateError,
+    taskDateError,
+    taskDescriptionError,
+    taskReviewerError,
+    taskTitleError,
+    todayIsoDate,
+} from '@/utils/validation'
+import { useFormErrors } from '@/composables/useFormErrors'
 
 type Props = {
     addTaskStatus: AllowedStatus | null
@@ -43,13 +51,21 @@ type FormState = {
 
 const form = ref<FormState>(createInitialForm())
 const isSubmitting = ref<boolean>(false)
-const formErrors = ref<FormErrors>({})
 const formError = ref<string>('')
 const titleInput = useTemplateRef("title-input")
 const isDescriptionExpanded = ref<boolean>(false)
 const dialog = useTemplateRef<HTMLElement>('dialog')
 const isResizing = ref<boolean>(false)
 let resizeAnimation: Animation | null = null
+
+// Review fields are checked only when review is on, matching what the payload sends
+const { errors: formErrors, validateAll, clearError } = useFormErrors({
+    title: () => taskTitleError(form.value.title),
+    description: () => taskDescriptionError(form.value.description),
+    dueDate: () => taskDateError(form.value.dueDate, 'Due date'),
+    reviewDate: () => form.value.shouldReview ? reviewDateError(form.value.reviewDate, form.value.dueDate) : '',
+    reviewer: () => taskReviewerError(form.value.shouldReview, form.value.reviewerId),
+})
 
 const selectedTeam = computed(() => {
     return teamsStore.currentUserTeams.find((team) => team.id === props.teamId)!.name
@@ -107,6 +123,12 @@ const reviewerName = computed(() => {
     return members.value.find((member) => member.member_id === form.value.reviewerId)?.username
 })
 
+// Review cannot be before the due date, so the picker starts at whichever is later
+const reviewDateMin = computed(() => {
+    const today = todayIsoDate()
+    return form.value.dueDate && form.value.dueDate > today ? form.value.dueDate : today
+})
+
 const propertyErrors = computed(() => {
     const { reviewer, dueDate, reviewDate } = formErrors.value
     return [reviewer, dueDate, reviewDate].filter(Boolean).join(' · ')
@@ -114,7 +136,7 @@ const propertyErrors = computed(() => {
 
 async function onCreateTask() {
     if (isSubmitting.value) return
-    if (!validateTaskForm(form.value, formErrors.value)) {
+    if (!validateAll()) {
         // Focus mode hides every field except description, show them so the errors are visible
         const hasHiddenError = Object.entries(formErrors.value).some(([field, error]) => error && field !== 'description')
         if (hasHiddenError) isDescriptionExpanded.value = false
@@ -171,8 +193,8 @@ function createInitialForm(): FormState {
 function onShouldReviewChange(shouldReview: boolean) {
     if (shouldReview) return
 
-    formErrors.value.reviewer = ''
-    formErrors.value.reviewDate = ''
+    clearError('reviewer')
+    clearError('reviewDate')
 }
 
 function onDocumentKeydown(event: KeyboardEvent): void {
@@ -323,7 +345,7 @@ Steps:
                                 placeholder="Task title"
                                 aria-label="Task title"
                                 :error="formErrors.title"
-                                @update:model-value="formErrors.title = ''"
+                                @update:model-value="clearError('title')"
                             />
                         </div>
                     </div>
@@ -334,7 +356,7 @@ Steps:
                         v-model="form.description"
                         v-model:expanded="isDescriptionExpanded"
                         :description-error="formErrors.description"
-                        @update:model-value="formErrors.description = ''"
+                        @update:model-value="clearError('description')"
                         @submit="onCreateTask"
                     />
                 </div>
@@ -460,7 +482,7 @@ Steps:
                                         <input
                                             v-model="form.dueDate"
                                             type="date"
-                                            @change="formErrors.dueDate = ''"
+                                            @change="clearError('dueDate'); clearError('reviewDate')"
                                             :min="todayIsoDate()"
                                             aria-label="Due date"
                                             class="w-full bg-transparent text-foreground-primary scheme-dark outline-none"
@@ -550,7 +572,7 @@ Steps:
                                             v-for="member in members"
                                             :key="member.member_id"
                                             :class="member.member_id === form.reviewerId ? 'bg-surface-raised-hover' : ''"
-                                            @click="form.reviewerId = member.member_id; formErrors.reviewer = ''"
+                                            @click="form.reviewerId = member.member_id; clearError('reviewer')"
                                         >
                                             {{ member.username }}
                                         </li>
@@ -574,8 +596,8 @@ Steps:
                                             <input
                                                 v-model="form.reviewDate"
                                                 type="date"
-                                                @change="formErrors.reviewDate = ''"
-                                                :min="todayIsoDate()"
+                                                @change="clearError('reviewDate')"
+                                                :min="reviewDateMin"
                                                 aria-label="Review date"
                                                 class="w-full bg-transparent text-foreground-primary scheme-dark outline-none"
                                             />
