@@ -22,11 +22,6 @@ export interface LoginInput {
 
 export interface LoginResult {
     authenticated: boolean
-    session_token: string | null
-}
-
-export interface FormErrors {
-    [field: string]: string
 }
 
 export enum TaskPriority {
@@ -124,6 +119,16 @@ export interface UserRead {
     profile_picture_path?: string | null
     created_at: string
     updated_at: string
+}
+
+export type TeamMemberRole = 'owner' | 'admin' | 'member' | 'contractor' | 'guest'
+
+export interface TeamMemberRead {
+    member_id: number
+    user_id: number
+    username: string
+    email: string
+    role: TeamMemberRole
 }
 
 export interface TeamRead {

@@ -1,7 +1,7 @@
 # Mantask Product Requirements Document
 
 **Status:** Product direction | **Audience:** Self-hosted delivery teams with 2-15
-members | **Updated:** 2026-09-12
+members | **Updated:** 2026-11-15
 
 ## 1. Product
 
@@ -54,7 +54,7 @@ resource planning, regulated accounting, payroll, or autonomous AI management.
 | --- | --- |
 | Team | Shared members, settings, and work |
 | Workspace | Selected Team or private work context |
-| Layer | Shared organization of work, with optional nesting and Milestone Mode |
+| Layer | Shared organization of work as a Project Layer or Sub-layer, with optional Milestone Mode |
 | Task | Smallest owned unit of executable work |
 | Scratchpad | Shared or private Markdown documents linked to work |
 | Time Entry | Billable or non-billable time recorded against a Task |
@@ -123,6 +123,56 @@ converted into hours, dates, or graphical bar lengths.
 A Task has one assignee. Review-required work must have one reviewer before entering
 Review. Other work may move directly from In progress to Done.
 
+### Markdown Fields
+
+Markdown fields, such as the Task description, use one shared component with two
+modes. It is not a WYSIWYG editor.
+
+- **View mode:** rendered Markdown in a dark panel. A pencil button in the top-right
+  corner switches to edit mode. An empty field shows a muted `Add description…` that
+  opens edit mode directly. View mode is the default wherever the content already
+  exists, such as the Task detail.
+- **Edit mode:** raw Markdown source in a plain text editor. The edit surface always
+  looks the same: a 1px bordered frame with the toolbar on top and the editor below.
+  The toolbar is always visible, never revealed later, so the layout never shifts.
+  The border brightens while the editor has focus; the background does not change.
+- **Create flow:** when a Task is being created there is nothing to render, so the
+  field is always in edit mode. View mode and the pencil button are not shown there.
+- **Expand:** an expand button at the right end of the toolbar enlarges the editor.
+  In the Add Task modal, the modal grows to about 80vh in height and 10vw in width
+  between two fixed sizes, with a smooth size transition. The description fills the
+  free height and scrolls inside; Task properties and the footer stay pinned below
+  it. Collapsing reverses the transition. Reduced-motion preferences disable it.
+- **Toolbar:** users who do not know Markdown can apply bold, italic, heading, bullet
+  list, checklist, link, and code by wrapping or prefixing the selected text. Common
+  shortcuts such as Ctrl+B and Ctrl+I work too (via the `hotkey` attribute of the
+  toolbar buttons).
+- **Keyboard:** Enter on a list, checklist, or quote line continues it on the next
+  line (numbered lists increment, checklist items start unchecked). Enter on an empty
+  list item ends the list. Tab and Shift+Tab indent and outdent only on list lines;
+  elsewhere Tab moves focus. Ctrl+Enter submits the form. Escape collapses an expanded
+  editor first and only a second Escape closes the surrounding modal or panel. Editing
+  through the toolbar or keyboard rules keeps native undo and redo working.
+- **Rendering:** CommonMark with task-list checkboxes, rendered with the typography
+  styles at reduced heading sizes. Links open in a new tab with `noopener noreferrer`.
+  Raw HTML in the source is not rendered. Kanban cards never render the description;
+  they show at most an indicator that one exists.
+- **Safety:** rendered HTML is always sanitized, because Team members see each
+  other's content.
+
+Implementation direction: `markdown-it` with `markdown-it-task-lists` for rendering,
+`DOMPurify` for sanitizing, `@tailwindcss/typography` for styling, and GitHub's
+`@github/markdown-toolbar-element` for the toolbar. The editor is a `<textarea>`
+controlled by that toolbar web component; Vue must treat `markdown-toolbar` and `md-*`
+tags as custom elements. List continuation and the other keyboard rules are a small
+custom keydown handler. The component exposes a stable interface (`v-model` value,
+`mode`, and `expanded`), so the textarea may be replaced by CodeMirror 6 later for
+syntax highlighting without changing the modal or the Task detail. Heavy editors such
+as Tiptap, Milkdown, and md-editor-v3 are out of scope.
+
+Later candidates, not part of the first version: a Write / Preview switch in edit mode,
+toggling checklist items directly in view mode, and unsaved-draft protection.
+
 ### Work-In-Progress
 
 WIP counts In progress Tasks per assignee. Teams configure one shared limit:
@@ -136,19 +186,29 @@ separately because Review can become the bottleneck.
 ### Layers
 
 Layers belong to one Workspace and organize its existing Tasks without separate boards.
-The initial hierarchy has two levels: root Layers can represent projects, while child
-Layers represent local tags or areas. Hierarchy determines placement, not a separate
-project/tag entity type. `#eshop/backend` and `#crm/backend` are distinct Layers.
+The UI calls a root Layer a **Project Layer** and its optional child a **Sub-layer**.
+Only one level of nesting is supported: a Sub-layer cannot have children. These names
+describe placement in one Layer model, not separate entity types. For example,
+`#eshop/backend` and `#crm/backend` are distinct Sub-layers.
 
-- Selecting a parent includes Tasks from its children, with each Task shown once.
-- Ordinary Layers support multi-selection. A Layer in Milestone Mode is selected alone
-    in the initial UI; this filter rule is separate from Task membership.
+- Selecting a Project Layer includes Tasks from its Sub-layers, with each Task shown
+    once. Parent inclusion is derived from the hierarchy and does not require duplicate
+    Task membership. A Task may belong to multiple Layers, including Sub-layers of
+    different Project Layers.
+- The Layer selector uses checkboxes for multi-selection: toggling a checkbox keeps
+    the selector open so more Layers can be selected. Clicking a Layer's row outside
+    its checkbox selects that Layer alone, applies the selection, and closes the selector.
+- Selecting multiple ordinary Layers at the same level shows Tasks matching any of
+    them. Selecting a Project Layer and one of its Sub-layers narrows that Project
+    Layer's selection to the selected Sub-layer. A Layer in Milestone Mode is selected
+    alone in the initial UI; this filter rule is separate from Task membership.
 - `See all tasks` includes Tasks in Layers with Milestone Mode. Their Layer badges
     remain visible; milestone-specific controls appear only on explicit selection.
 - Milestone Mode stays in the same Layer navigation, distinguished by color and an
     icon or text label, never color alone. No separate Milestones navigation is needed.
-- Archiving a Layer preserves its Tasks and history. Parent inclusion is derived from
-    the hierarchy rather than requiring duplicate Task membership in the parent.
+- Archiving a Project Layer also archives its Sub-layers. Archiving Layers preserves
+    their Tasks and history; it does not automatically archive Tasks, including Tasks
+    shared with other Layers. Explain this consequence before confirmation.
 
 ## 7. Coordination
 
@@ -164,9 +224,19 @@ Review Feedback fixes the current Task. A Debrief changes future team behavior.
 
 ### Action-Only Inbox
 
-Inbox contains only required actions: assignments, reviews, Blocker responses,
+Inbox contains only required actions: assignments, Task Pings, reviews, Blocker responses,
 Debriefs, and significant reopened work. Informational events belong to activity.
 Completing the underlying action resolves the Inbox item automatically.
+
+### Task Ping
+
+A Team member can ping a Task's assignee to signal that the Task is a priority and
+needs their attention, for example when assigned work has not been started.
+
+- The assignee receives a Ping in their Inbox linked to the Task, with the sender
+  visible, so they know which work they should start or resume.
+- A Ping communicates urgency without automatically changing the Task's status or
+  priority field. Starting or resuming work follows the normal workflow rules.
 
 ### Blocker Handshake
 
@@ -331,7 +401,7 @@ Later users join by invitation; public registration remains disabled.
 
 1. **Core:** bootstrap, Teams, private Workspace, Kanban, Tasks, real Layer identities,
     multi-Layer membership, shallow hierarchy, filtering, WIP, and Review.
-2. **Coordination:** Review Feedback, Inbox, Blocker Handshake, and Worklog.
+2. **Coordination:** Review Feedback, Inbox, Task Ping, Blocker Handshake, and Worklog.
 3. **Planning:** Milestone Mode and progress first; Task dependency controls before
     their graph view; Scratchpad planning and Task conversion. No scheduling engine.
 4. **Time and learning:** planned hours, Time Entries, Timesheets, CSV export,

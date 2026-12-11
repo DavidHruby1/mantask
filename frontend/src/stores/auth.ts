@@ -67,7 +67,7 @@ export const useAuthStore = defineStore('auth', () => {
                 'Failed to load current user:',
                 error instanceof Error ? error.message : 'Unknown error',
             )
-            throw error
+            return
         } finally {
             if (activeCurrentUserController === controller) {
                 activeCurrentUserController = null

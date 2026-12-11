@@ -1,23 +1,24 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
-import type { TeamRead } from '@/interfaces'
+import type { TeamMemberRead, TeamRead } from '@/interfaces'
 
 import { teamsApi } from '@/api/teams'
+import { SELECTED_TEAM_ID } from '@/utils/storage'
 
 export const useTeamsStore = defineStore('teams', () => {
     const currentUserTeams = ref<TeamRead[]>([])
     const selectedTeamId = ref<number | null>(null)
-    let preferenceUserId: number | null = null
+    const membersByTeam = ref<Record<number, TeamMemberRead[]>>({})
     let activeRequestController: AbortController | null = null
 
     function selectTeam(teamId: number | null): void {
         selectedTeamId.value = teamId
 
-        if (preferenceUserId === null || teamId === null) return
+        if (teamId === null) return
 
         try {
             localStorage.setItem(
-                `mantask.selectedTeamId.${preferenceUserId}`,
+                SELECTED_TEAM_ID,
                 String(teamId),
             )
         } catch (error) {
@@ -38,7 +39,12 @@ export const useTeamsStore = defineStore('teams', () => {
             return teams
         } catch (error) {
             if (controller.signal.aborted) return
-            throw error
+
+            console.error(
+                'Failed to load current user teams:',
+                error instanceof Error ? error.message : 'Unknown error',
+            )
+            return
         } finally {
             if (activeRequestController === controller) {
                 activeRequestController = null
@@ -46,12 +52,25 @@ export const useTeamsStore = defineStore('teams', () => {
         }
     }
 
-    function initializeSelectedTeam(userId: number): void {
-        preferenceUserId = userId
+    async function loadMembers(teamId: number): Promise<void> {
+        if (membersByTeam.value[teamId]) {
+            return
+        }
 
+        try {
+            membersByTeam.value[teamId] = await teamsApi.getTeamMembers(teamId)
+        } catch (error) {
+            console.error(
+                'Failed to load team members:',
+                error instanceof Error ? error.message : 'Unknown error',
+            )
+        }
+    }
+
+    function initializeSelectedTeam(): void {
         let storedTeamId: number | null = null
         try {
-            const storedValue = localStorage.getItem(`mantask.selectedTeamId.${userId}`)
+            const storedValue = localStorage.getItem(SELECTED_TEAM_ID)
             if (storedValue !== null) {
                 storedTeamId = Number(storedValue)
             }
@@ -71,13 +90,15 @@ export const useTeamsStore = defineStore('teams', () => {
         activeRequestController = null
         currentUserTeams.value = []
         selectedTeamId.value = null
-        preferenceUserId = null
+        membersByTeam.value = {}
     }
 
     return {
         currentUserTeams,
         selectedTeamId,
+        membersByTeam,
         getCurrentUserTeams,
+        loadMembers,
         initializeSelectedTeam,
         selectTeam,
         reset,

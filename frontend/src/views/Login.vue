@@ -3,36 +3,26 @@ import { ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { LogIn } from '@lucide/vue'
 import { useAuthStore } from '@/stores/auth'
-import { validateEmail, validatePassword } from '@/utils/validation'
+import { emailError, passwordError } from '@/utils/validation'
+import { useFormErrors } from '@/composables/useFormErrors'
 
 import Button from '@/components/ui/Button.vue'
 import Input from '@/components/ui/Input.vue'
 
-import type { FormErrors, LoginInput } from '@/interfaces'
-
+import type { LoginInput } from '@/interfaces'
 
 const authStore = useAuthStore()
 const router = useRouter()
 const email = ref<string>('')
 const password = ref<string>('')
-const formErrors = ref<FormErrors>({
-    email: '',
-    password: '',
-})
 const isLoggingIn = ref<boolean>(false)
-
-
-function validateLoginForm(): boolean {
-    const results = [
-        validateEmail(email.value, formErrors.value),
-        validatePassword(password.value, formErrors.value),
-    ]
-
-    return results.every(Boolean)
-}
+const { errors, validateField, validateAll, clearError } = useFormErrors({
+    email: () => emailError(email.value),
+    password: () => passwordError(password.value),
+})
 
 async function handleLoginSubmit() {
-    if (isLoggingIn.value || !validateLoginForm()) return
+    if (isLoggingIn.value || !validateAll()) return
 
     isLoggingIn.value = true
 
@@ -60,13 +50,15 @@ async function handleLoginSubmit() {
         <div class="light-source"></div>
 
         <form
-            class="relative z-10 flex w-full max-w-[380px] flex-col items-center gap-3 bg-transparent"
+            class="relative z-10 flex w-full max-w-[23.75rem] flex-col items-center gap-3 bg-transparent"
             novalidate
             @submit.prevent="handleLoginSubmit"
         >
             <img class="mb-4 h-16 w-16" src="/mantask-logo-svg.svg" alt="Mantask" />
 
-            <h3 class="mb-5 font-sans text-2xl font-semibold tracking-normal text-text-primary antialiased">
+            <h3
+                class="mb-5 font-sans text-2xl font-semibold tracking-normal text-foreground-primary antialiased"
+            >
                 Sign in to Mantask
             </h3>
 
@@ -76,12 +68,8 @@ async function handleLoginSubmit() {
                 aria-label="Email address"
                 type="email"
                 placeholder="Email address"
-                :error="formErrors.email"
-                @blur="
-                    email.trim() === ''
-                        ? (formErrors.email = '')
-                        : validateEmail(email, formErrors)
-                "
+                :error="errors.email"
+                @blur="email.trim() === '' ? clearError('email') : validateField('email')"
             />
             <Input
                 v-model="password"
@@ -89,42 +77,30 @@ async function handleLoginSubmit() {
                 aria-label="Password"
                 type="password"
                 placeholder="Password"
-                :error="formErrors.password"
-                @blur="
-                    password === ''
-                        ? (formErrors.password = '')
-                        : validatePassword(password, formErrors)
-                "
+                :error="errors.password"
+                @blur="password === '' ? clearError('password') : validateField('password')"
             />
 
             <div class="flex w-full justify-end">
                 <RouterLink
-                    class="mb-2 -mt-2 cursor-pointer font-sans text-[13px] leading-4.5 font-normal tracking-normal text-text-subtle antialiased transition-colors duration-200 hover:text-text-primary"
+                    class="mb-2 -mt-2 cursor-pointer font-sans text-[0.8125rem] leading-4.5 font-normal tracking-normal text-foreground-subtle antialiased transition-colors duration-200 hover:text-foreground-primary"
                     to="/"
                 >
                     Forgot password?
                 </RouterLink>
             </div>
 
-            <Button
-                type="submit"
-                variant="glass"
-                size="lg"
-            >
-                {{isLoggingIn ? 'Logging in...' : 'Login'}}
+            <Button type="submit" variant="glass" size="lg">
+                {{ isLoggingIn ? 'Logging in...' : 'Login' }}
             </Button>
 
-            <div class="flex w-full items-center gap-3 px-1 text-text-muted/35">
+            <div class="flex w-full items-center gap-3 px-1 text-foreground-muted/35">
                 <span class="h-px flex-1 border-t border-dashed border-current"></span>
                 <span class="text-sm leading-none">or</span>
                 <span class="h-px flex-1 border-t border-dashed border-current"></span>
             </div>
 
-            <Button
-                type="button"
-                variant="ghost"
-                size="lg"
-            >
+            <Button type="button" variant="ghost" size="lg">
                 <LogIn
                     :size="20"
                     :stroke-width="1.25"
@@ -135,13 +111,12 @@ async function handleLoginSubmit() {
                 <span>Sign in with Google</span>
             </Button>
 
-            <p class="mt-2 font-sans text-[13px] leading-4.5 font-normal tracking-normal text-text-muted antialiased">
+            <p
+                class="mt-2 font-sans text-[0.8125rem] leading-4.5 font-normal tracking-normal text-foreground-muted antialiased"
+            >
                 Don't have an account?
                 <RouterLink
-                    class="
-                        cursor-pointer font-sans text-[13px] leading-4.5 font-normal tracking-normal
-                        text-text-subtle antialiased transition-colors duration-200 hover:text-text-primary
-                    "
+                    class="cursor-pointer font-sans text-[0.8125rem] leading-4.5 font-normal tracking-normal text-foreground-subtle antialiased transition-colors duration-200 hover:text-foreground-primary"
                     to="/"
                 >
                     Request an invite

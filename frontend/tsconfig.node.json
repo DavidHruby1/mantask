@@ -18,6 +18,9 @@
     // Include Node.js types and avoid accidentally including other `@types/*` packages.
     "types": ["node"],
 
+    // Extra safety for array and object lookups, matching tsconfig.app.json.
+    "noUncheckedIndexedAccess": true,
+
     // Disable emitting output during `vue-tsc --build`, which is used for type-checking only.
     "noEmit": true,
 

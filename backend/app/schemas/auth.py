@@ -1,11 +1,8 @@
 import re
-from typing import Self
 from pydantic import (
     BaseModel,
     EmailStr,
     Field,
-    field_validator,
-    model_validator,
 )
 
 
@@ -19,9 +16,9 @@ class LoginInput(BaseModel):
 
 class LoginResult(BaseModel):
     authenticated: bool
-    session_token: str | None = None
 
 
+'''
 class RegisterInput(BaseModel):
     email: EmailStr
     username: str = Field(..., min_length=3, max_length=50)
@@ -64,3 +61,4 @@ class ChangePasswordResult(BaseModel):
 
 class ResetPasswordResult(BaseModel):
     reset: bool
+'''

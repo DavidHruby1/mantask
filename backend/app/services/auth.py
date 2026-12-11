@@ -70,7 +70,11 @@ class SessionAuthService:
         user_session = get_user_session_by_token_hash(db, session_token_hash)
         now = datetime.now(timezone.utc)
 
-        if user_session is None or not self._is_valid_session(user_session, now):
+        if (
+            user_session is None
+            or not user_session.user.is_active
+            or not self._is_valid_session(user_session, now)
+        ):
             raise InvalidSessionError()
 
         remaining = user_session.expires_at - now

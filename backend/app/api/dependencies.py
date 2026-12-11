@@ -17,6 +17,18 @@ SessionTokenDep = Annotated[
 ]
 
 
+def set_session_cookie(response: Response, session_token: str) -> None:
+    response.set_cookie(
+        key=settings.SESSION_COOKIE_NAME,
+        value=session_token,
+        httponly=True,
+        secure=not settings.DEBUG,
+        samesite="lax",
+        max_age=60 * 60 * 24 * settings.SESSION_EXPIRE_DAYS,
+        path="/",
+    )
+
+
 def get_current_session(
     db: DbSessionDep,
     response: Response,
@@ -37,15 +49,7 @@ def get_current_session(
             db.rollback()
             raise ApiInternalServerError("Unable to renew the session")
 
-        response.set_cookie(
-            key=settings.SESSION_COOKIE_NAME,
-            value=session_token,
-            httponly=True,
-            secure=not settings.DEBUG,
-            samesite="lax",
-            max_age=60 * 60 * 24 * settings.SESSION_EXPIRE_DAYS,
-            path="/",
-        )
+        set_session_cookie(response, session_token)
 
     return session
 

@@ -1,5 +1,5 @@
 from sqlalchemy import exists, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from backend.app.models.team import Team
 from backend.app.models.enums import TeamType, UserRole
@@ -95,3 +95,13 @@ def get_team_member_by_id(db: Session, team_id: int, member_id: int) -> TeamMemb
         ).limit(1)
     )
     return team_member
+
+
+def get_team_members(db: Session, team_id: int) -> list[TeamMember]:
+    team_members = db.scalars(
+        select(TeamMember)
+        .options(joinedload(TeamMember.user))
+        .where(TeamMember.team_id == team_id)
+        .order_by(TeamMember.id)
+    )
+    return list(team_members)

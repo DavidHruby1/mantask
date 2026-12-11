@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ref, type HTMLAttributes } from 'vue'
+import { ref, useTemplateRef, type HTMLAttributes } from 'vue'
 import { cva } from 'class-variance-authority'
 import { Eye, EyeOff } from '@lucide/vue'
 import { cn } from '@/utils/cn'
 
 interface InputProps {
+    variant?: 'default' | 'transparent'
     size?: 'sm' | 'md' | 'lg'
     class?: HTMLAttributes['class']
     type?: 'text' | 'number' | 'email' | 'password'
@@ -16,6 +17,9 @@ interface InputProps {
 
 defineOptions({ inheritAttrs: false })
 
+const inputEl = useTemplateRef<HTMLInputElement>("input-el")
+defineExpose({focus: () => inputEl.value?.focus()})
+
 const props = withDefaults(defineProps<InputProps>(), {
     type: 'text',
     disabled: false,
@@ -25,21 +29,33 @@ const props = withDefaults(defineProps<InputProps>(), {
 const inputModel = defineModel<string>()
 
 const inputVariants = cva(
-    `w-full bg-surface-field text-text-secondary
-    font-normal outline-none
-    border-1 border-border-default rounded-lg
-    placeholder:text-text-placeholder placeholder:font-normal
+    `w-full font-normal placeholder:font-normal
     disabled:pointer-events-none disabled:opacity-50
-    focus-visible:bg-surface-field-focus focus-visible:border-border-focus
-    focus-visible:placeholder:text-text-placeholder-focus
     transition-[border-color,background] duration-100 ease-in-out
     `,
     {
         variants: {
+            // `size` must stay before `variant`: later classes win in cn(), so `transparent`
+            // can override the horizontal padding coming from the size.
             size: {
                 sm: 'px-2.5 py-2 text-sm',
                 md: 'px-3 py-2.5 text-base',
                 lg: 'px-4 py-3 text-lg',
+            },
+            variant: {
+                default: `
+                    bg-surface-field text-foreground-secondary outline-none
+                    border-1 border-border-default rounded-lg
+                    placeholder:text-foreground-placeholder
+                    focus-visible:bg-surface-field-focus focus-visible:border-border-focus
+                    focus-visible:placeholder:text-foreground-placeholder-focus
+                `,
+                transparent: `
+                    px-0 py-1 text-3xl font-semibold text-foreground-primary outline-none
+                    rounded-none border-0 border-b-3 border-transparent
+                    placeholder:text-foreground-placeholder placeholder:font-semibold
+                    focus-visible:border-border-underline
+                `,
             },
             hasPasswordToggle: {
                 true: 'pr-10',
@@ -48,6 +64,7 @@ const inputVariants = cva(
         },
         defaultVariants: {
             size: 'md',
+            variant: 'default',
         },
     },
 )
@@ -55,21 +72,23 @@ const inputVariants = cva(
 const inputType = ref(props.type)
 const isPasswordVisible = ref(false)
 
-const togglePasswordVisibility = () => {
+function togglePasswordVisibility(): void {
     isPasswordVisible.value = !isPasswordVisible.value
     inputType.value = isPasswordVisible.value ? 'text' : 'password'
 }
 </script>
 
 <template>
-    <span class="relative w-full">
+    <div class="relative w-full">
         <input
+            ref="input-el"
             v-model="inputModel"
             v-bind="$attrs"
             :type="inputType"
             :class="
                 cn(
                     inputVariants({
+                        variant: props.variant,
                         size: props.size,
                         hasPasswordToggle: props.type === 'password',
                     }),
@@ -109,15 +128,15 @@ const togglePasswordVisibility = () => {
         <p v-if="props.error" class="w-full text-sm text-red-700">
             {{ props.error }}
         </p>
-    </span>
+    </div>
 </template>
 
 <style scoped>
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus {
-    -webkit-text-fill-color: var(--color-text-secondary);
-    caret-color: var(--color-text-secondary);
+    -webkit-text-fill-color: var(--color-foreground-secondary);
+    caret-color: var(--color-foreground-secondary);
     box-shadow: 0 0 0 1000px var(--color-surface-field) inset;
     transition: background-color 9999s ease-out;
 }

@@ -53,6 +53,10 @@ The backend health check is available at `http://localhost:8000/health`.
 
 Set `BOOTSTRAP_SECRET` in your deployment environment before first launch. Use a long random value, and have the initial setup screen send the same secret with the bootstrap request.
 
+## Documentation
+
+- [Add Task modal prototype: styling and replication guide](docs/frontend/ADD-TASK.md)
+
 ## Notes
 
 - When you have a task where user is assigned as assignee, then only that user can work with the task.

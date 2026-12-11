@@ -2,7 +2,10 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 
 from backend.app.api.endpoints import teams
-from backend.app.models.enums import TeamType
+import pytest
+
+from backend.app.error import TeamMembershipError
+from backend.app.models.enums import TeamType, UserRole
 
 
 def test_get_current_user_teams_returns_repository_teams(monkeypatch):
@@ -29,3 +32,30 @@ def test_get_current_user_teams_returns_repository_teams(monkeypatch):
     assert result[0].id == 3
     assert result[0].name == "Engineering"
     assert result[0].type == TeamType.TEAM
+
+
+def test_get_team_members_list_returns_members(monkeypatch):
+    user = SimpleNamespace(username="jane", email="jane@example.com")
+    team_member = SimpleNamespace(id=11, user_id=7, user=user, role=UserRole.ADMIN)
+    monkeypatch.setattr(teams, "is_team_member", lambda db, team_id, user_id: True)
+    monkeypatch.setattr(teams, "get_team_members", lambda db, team_id: [team_member])
+
+    result = teams.get_team_members_list(
+        SimpleNamespace(), SimpleNamespace(user_id=7), 3
+    )
+
+    assert len(result) == 1
+    assert result[0].member_id == 11
+    assert result[0].user_id == 7
+    assert result[0].username == "jane"
+    assert result[0].email == "jane@example.com"
+    assert result[0].role == UserRole.ADMIN
+
+
+def test_get_team_members_list_rejects_non_member(monkeypatch):
+    monkeypatch.setattr(teams, "is_team_member", lambda db, team_id, user_id: False)
+
+    with pytest.raises(TeamMembershipError):
+        teams.get_team_members_list(
+            SimpleNamespace(), SimpleNamespace(user_id=7), 3
+        )

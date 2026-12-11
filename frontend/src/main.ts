@@ -1,5 +1,6 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
+import '@github/markdown-toolbar-element'
 
 import App from './App.vue'
 import { api } from '@/api/client'

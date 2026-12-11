@@ -4,7 +4,13 @@ import pytest
 from pydantic import ValidationError
 
 from backend.app.models.enums import TaskStatus
-from backend.app.schemas.task import TaskCreate, TaskUpdate, TaskFilterFields, TaskQuery
+from backend.app.schemas.task import (
+    TaskCreate,
+    TaskUpdate,
+    TaskFilterFields,
+    TaskQuery,
+    earliest_allowed_task_date,
+)
 
 
 # TaskCreate schema testing
@@ -53,18 +59,26 @@ def test_task_create_validates_date():
             layer=None,
             should_review=True,
             reviewer_member_id=1,
-            review_date=date.today() - timedelta(days=1)
+            review_date=earliest_allowed_task_date() - timedelta(days=1)
         )
 
     with pytest.raises(ValidationError):
         TaskCreate(
             team_id=20,
-            title="Add layer tests", 
+            title="Add layer tests",
             description=None,
             layer=None,
             should_review=False,
-            due_date=date.today() - timedelta(days=1)
+            due_date=earliest_allowed_task_date() - timedelta(days=1)
         )
+
+    # One day of tolerance: a client behind UTC may still be on the previous date
+    TaskCreate(
+        team_id=20,
+        title="Add layer tests",
+        should_review=False,
+        due_date=earliest_allowed_task_date(),
+    )
 
     TaskCreate(
         team_id=20,
@@ -168,9 +182,39 @@ def test_task_create_validates_review_rules():
     )
 
 
+def test_task_create_rejects_review_date_before_due_date():
+    with pytest.raises(ValidationError, match="Review date cannot be before due date"):
+        TaskCreate(
+            team_id=20,
+            title="Add task tests",
+            should_review=True,
+            reviewer_member_id=1,
+            due_date=date.today() + timedelta(days=2),
+            review_date=date.today() + timedelta(days=1),
+        )
+
+    TaskCreate(
+        team_id=20,
+        title="Add task tests",
+        should_review=True,
+        reviewer_member_id=1,
+        due_date=date.today() + timedelta(days=1),
+        review_date=date.today() + timedelta(days=1),
+    )
+
+
 def test_task_create_requires_team_id():
     with pytest.raises(ValidationError):
         TaskCreate(title="Missing team", should_review=False)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("priority", "none"), ("effort", 0)],
+)
+def test_task_create_rejects_none_enum_values(field, value):
+    with pytest.raises(ValidationError):
+        TaskCreate(team_id=20, title="Task", should_review=False, **{field: value})
 
 
 def test_task_query_requires_team_id():
@@ -212,14 +256,9 @@ def test_task_update_allows_omitted_title():
 
 
 @pytest.mark.parametrize("field", ["review_date", "due_date"])
-def test_task_update_rejects_past_date(field):
-    with pytest.raises(ValidationError):
-        TaskUpdate(**{field: date.today() - timedelta(days=1)})
-
-
-@pytest.mark.parametrize("field", ["review_date", "due_date"])
-def test_task_update_accepts_today(field):
-    TaskUpdate(**{field: date.today()})
+def test_task_update_leaves_past_dates_to_service(field):
+    """The service rejects only changed past dates, so the schema must let them through."""
+    TaskUpdate(**{field: date(2000, 1, 1)})
 
 
 # TaskFilterFields schema testing
