@@ -43,17 +43,18 @@ function formatDate(date: string): string {
 
 <template>
     <div class="flex flex-col overflow-hidden rounded-lg border border-border-subtle bg-surface-raised text-foreground-primary shadow-xl transition-colors hover:bg-surface-modal">
-        <div class="flex flex-col gap-1 px-3 pt-2.5 pb-3">
-            <h3 class="text-lg font-semibold leading-tight tracking-tight wrap-anywhere">
+        <div class="flex flex-col gap-1 px-3 pt-2 pb-1.5">
+            <h3 class="line-clamp-2 text-lg font-semibold leading-tight tracking-tight wrap-anywhere">
                 {{ task.title }}
             </h3>
 
-            <!-- Maybe v-for with many layers -->
+            <!-- Hardcoded preview, replace with v-for over task layers -->
             <div class="flex flex-row flex-wrap gap-2 text-xs font-medium text-blue">
-                <span>{{ task.layer }}</span>
+                <span>#mantask</span>
+                <span>#backend</span>
             </div>
 
-            <div v-if="task.priority || task.effort" class="mt-1 flex items-center gap-2 text-xs">
+            <div v-if="task.priority || task.effort" class="flex items-center gap-2 text-xs">
                 <span
                     v-if="task.priority"
                     class="rounded-full px-2 py-0.5 font-semibold text-foreground-on-light"
@@ -70,13 +71,13 @@ function formatDate(date: string): string {
                 </span>
             </div>
 
-            <p v-if="task.description" class="mt-1 line-clamp-2 text-sm text-foreground-muted wrap-anywhere">
+            <p v-if="task.description" class="mt-1 line-clamp-1 text-sm text-foreground-muted wrap-anywhere">
                 {{ task.description }}
             </p>
 
             <div
                 v-if="task.due_date || task.review_date"
-                class="mt-2 flex items-center gap-2 text-sm font-medium tabular-nums"
+                class="mt-1 flex items-center gap-2 text-sm font-medium tabular-nums"
             >
                 <span v-if="task.due_date" class="flex items-center gap-1.5">
                     <CalendarClock :size="16" :stroke-width="1.25" class="shrink-0" />
@@ -93,7 +94,7 @@ function formatDate(date: string): string {
             </div>
         </div>
 
-        <footer class="flex items-center gap-2 border-t border-border-subtle bg-surface-canvas/25 px-3 py-2 text-sm font-medium">
+        <footer class="flex items-center gap-2 border-t border-border-subtle bg-surface-canvas/25 px-3 py-1.5 text-sm font-medium">
             <!-- Avatar placeholder -->
             <span class="size-6 shrink-0 rounded-full bg-surface-highlight"></span>
             <span class="truncate" :class="assigneeName ? '' : 'text-foreground-muted'">
