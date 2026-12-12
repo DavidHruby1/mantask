@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useAuthStore } from '@/stores/auth'
@@ -40,6 +40,17 @@ const { currentUserTeams, selectedTeamId } = storeToRefs(teamsStore)
 const router = useRouter()
 
 const selectedNavItem = ref<number>(1)
+// Shown only after the expand width transition ends, hidden immediately on collapse.
+const isTeamChevronHidden = ref<boolean>(props.collapsed)
+
+watch(() => props.collapsed, (collapsed) => {
+    if (collapsed) isTeamChevronHidden.value = true
+})
+
+function onSidebarTransitionEnd(event: TransitionEvent): void {
+    if (event.target !== event.currentTarget || event.propertyName !== 'width') return
+    if (!props.collapsed) isTeamChevronHidden.value = false
+}
 
 const activeTeams = computed(() => {
     return currentUserTeams.value.filter((team) => team.is_active)
@@ -72,7 +83,10 @@ async function logout() {
 </script>
 
 <template>
-    <div class="flex min-w-0 flex-col bg-sidebar-gradient p-1 rounded-lg">
+    <div
+        class="flex min-w-0 flex-col bg-sidebar-gradient p-1 rounded-lg"
+        @transitionend="onSidebarTransitionEnd"
+    >
         <div
             class="flex items-center gap-3 mt-2 mb-4 px-1.5"
         >
@@ -112,7 +126,7 @@ async function logout() {
         <DropdownMenu
             :text="selectedTeamName"
             :icon-only="collapsed"
-            :hide-chevron="collapsed"
+            :hide-chevron="isTeamChevronHidden"
             :icon="Users"
             :icon-size="24"
             :icon-stroke-width="1.5"
