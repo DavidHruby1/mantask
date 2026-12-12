@@ -153,6 +153,7 @@ watch(selectedTeamId, async (teamId) => {
     taskStore.reset()
     if (teamId === null) return
 
+    teamsStore.loadMembers(teamId)
     await taskStore.getTasks(teamId)
 }, { immediate: true })
 
