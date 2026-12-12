@@ -87,9 +87,9 @@ class TaskCreate(BaseModel):
         if (
             self.review_date is not None
             and self.due_date is not None
-            and self.review_date < self.due_date
+            and self.review_date > self.due_date
         ):
-            raise ValueError("Review date cannot be before due date")
+            raise ValueError("Review date cannot be after due date")
         return self
 
 
