@@ -10,7 +10,7 @@ defineProps<Props>()
 </script>
 
 <template>
-    <div class="flex flex-col overflow-hidden rounded-lg border border-border-subtle bg-surface-raised text-foreground-primary shadow-xl">
+    <div class="flex flex-col overflow-hidden rounded-lg border border-border-subtle bg-surface-raised text-foreground-primary shadow-xl transition-colors hover:bg-surface-modal">
         <div class="flex flex-col gap-1 px-3 pt-2.5 pb-3">
             <h3 class="text-lg font-semibold leading-tight text-foreground-secondary wrap-anywhere">
                 {{ task.title }}
