@@ -4,36 +4,61 @@ from pydantic import ValidationError
 from backend.app.schemas.bootstrap import BootstrapSetup
 
 
-@pytest.mark.parametrize("username", ["     ", "David Hruby"])
-def test_bootstrap_rejects_invalid_username(username):
+@pytest.mark.parametrize("field", ["first_name", "last_name"])
+@pytest.mark.parametrize("name", ["", "     ", "a" * 51])
+def test_bootstrap_rejects_invalid_person_name(field, name):
+    data = {
+        "first_name": "David",
+        "last_name": "Hrubý",
+        "email": "hrubyd74@gmail.com",
+        "password": "abcd12345efg",
+        "organization_name": "Org-name",
+        "team_name": "Team-name",
+        "bootstrap_secret": "qwertyuiopasdfghjklzxcvbnm1234567890",
+    }
+    data[field] = name
+
     with pytest.raises(ValidationError):
-        BootstrapSetup(
-            username=username,
-            email="hrubyd74@gmail.com",
-            password="abcd12345efg",
-            organization_name="Org-name",
-            team_name="Team-name",
-            bootstrap_secret="qwertyuiopasdfghjklzxcvbnm1234567890"
-        )
+        BootstrapSetup(**data)
 
 
-def test_bootstrap_strips_username():
+@pytest.mark.parametrize("field", ["first_name", "last_name"])
+def test_bootstrap_requires_person_name(field):
+    data = {
+        "first_name": "David",
+        "last_name": "Hrubý",
+        "email": "hrubyd74@gmail.com",
+        "password": "abcd12345efg",
+        "organization_name": "Org-name",
+        "team_name": "Team-name",
+        "bootstrap_secret": "qwertyuiopasdfghjklzxcvbnm1234567890",
+    }
+    del data[field]
+
+    with pytest.raises(ValidationError):
+        BootstrapSetup(**data)
+
+
+def test_bootstrap_strips_person_name():
     bootstrap = BootstrapSetup(
-        username=" David123  ",
+        first_name=" Anna Marie  ",
+        last_name=" Nováková-Hrubá ",
         email="hrubyd74@gmail.com",
         password="abcd12345efg",
         organization_name="Org-name",
         team_name="Team-name",
         bootstrap_secret="qwertyuiopasdfghjklzxcvbnm1234567890"
     )
-    assert bootstrap.username == "David123"
+    assert bootstrap.first_name == "Anna Marie"
+    assert bootstrap.last_name == "Nováková-Hrubá"
 
 
 @pytest.mark.parametrize("password", ["abcd 1234", "abcd1234\u20ac"])
 def test_bootstrap_rejects_invalid_password(password):
     with pytest.raises(ValidationError):
         BootstrapSetup(
-            username="David123",
+            first_name="David",
+        last_name="Hrubý",
             email="hrubyd74@gmail.com",
             password=password,
             organization_name="Org-name",
@@ -44,7 +69,8 @@ def test_bootstrap_rejects_invalid_password(password):
 
 def test_bootstrap_accepts_valid_password():
     bootstrap = BootstrapSetup(
-        username="David123",
+        first_name="David",
+        last_name="Hrubý",
         email="hrubyd74@gmail.com",
         password="Abcd1234=_",
         organization_name="Org-name",
@@ -64,7 +90,8 @@ def test_bootstrap_accepts_valid_password():
 )
 def test_bootstrap_rejects_invalid_organization_or_team_name(field, name):
     data = {
-        "username": "David123",
+        "first_name": "David",
+        "last_name": "Hrubý",
         "email": "hrubyd74@gmail.com",
         "password": "abcd12345efg",
         "organization_name": "Org-name",
@@ -79,7 +106,8 @@ def test_bootstrap_rejects_invalid_organization_or_team_name(field, name):
 
 def test_bootstrap_strips_valid_organization_and_team_names():
     bootstrap = BootstrapSetup(
-        username="David123",
+        first_name="David",
+        last_name="Hrubý",
         email="hrubyd74@gmail.com",
         password="abcd12345efg",
         organization_name=" Mandík, a.s. ",

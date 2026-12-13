@@ -11,7 +11,8 @@ def test_get_current_user_returns_authenticated_user(monkeypatch):
     now = datetime.now(timezone.utc)
     user = SimpleNamespace(
         id=7,
-        username="alice",
+        first_name="Alice",
+        last_name="Smith",
         email="alice@example.com",
         is_active=True,
         profile_picture_path=None,
@@ -25,6 +26,8 @@ def test_get_current_user_returns_authenticated_user(monkeypatch):
     )
 
     assert result.id == 7
+    assert result.first_name == "Alice"
+    assert result.last_name == "Smith"
     assert result.email == "alice@example.com"
 
 

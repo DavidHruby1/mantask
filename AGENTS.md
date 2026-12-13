@@ -1,6 +1,6 @@
 ## Project Purpose
 
-Mantask is a lightweight, self-hosted task and workflow management application for small teams. It helps teams organize work through shared Kanban and list views, structured Inbox triage, explicit work-in-progress limits, reviews, debriefs, and blocker handshakes. The product is intended to reduce coordination overhead while keeping ownership, priorities, and workflow state visible. It is designed to be fast, keyboard-oriented, and practical to operate on a small self-hosted environment.
+Mantask is a lightweight, self-hosted task and workflow management application for small teams. It helps teams organize work through shared Kanban and list views, structured Inbox triage, reviews, debriefs, and blocker handshakes. The product is intended to reduce coordination overhead while keeping ownership, priorities, and workflow state visible. It is designed to be fast, keyboard-oriented, and practical to operate on a small self-hosted environment.
 
 ## Tech Stack & Dependencies
 

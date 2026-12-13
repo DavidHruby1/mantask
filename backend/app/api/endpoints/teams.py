@@ -33,7 +33,8 @@ def get_team_members_list(
         TeamMemberRead(
             member_id=team_member.id,
             user_id=team_member.user_id,
-            username=team_member.user.username,
+            first_name=team_member.user.first_name,
+            last_name=team_member.user.last_name,
             email=team_member.user.email,
             role=team_member.role,
         )

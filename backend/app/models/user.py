@@ -24,11 +24,8 @@ class User(Base):
     __tablename__ = "app_users"
 
     __table_args__ = (
-        CheckConstraint("btrim(username) <> ''", name="user_username_not_blank"),
-        CheckConstraint(
-            "btrim(username_normalized) <> ''",
-            name="user_username_normalized_not_blank",
-        ),
+        CheckConstraint("btrim(first_name) <> ''", name="user_first_name_not_blank"),
+        CheckConstraint("btrim(last_name) <> ''", name="user_last_name_not_blank"),
         CheckConstraint("btrim(email) <> ''", name="user_email_not_blank"),
         CheckConstraint(
             "btrim(password_hash) <> ''", name="user_password_hash_not_blank"
@@ -39,17 +36,11 @@ class User(Base):
             unique=True,
             postgresql_where=text("is_active = TRUE")
         ),
-        Index(
-            "uq_app_users_active_username",
-            "username_normalized",
-            unique=True,
-            postgresql_where=text("is_active = TRUE")
-        )
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    username: Mapped[str] = mapped_column(Text, nullable=False)
-    username_normalized: Mapped[str] = mapped_column(Text, nullable=False)
+    first_name: Mapped[str] = mapped_column(Text, nullable=False)
+    last_name: Mapped[str] = mapped_column(Text, nullable=False)
     email: Mapped[str] = mapped_column(Text, nullable=False)
     password_hash: Mapped[str] = mapped_column(Text, nullable=False)
     is_active: Mapped[bool] = mapped_column(

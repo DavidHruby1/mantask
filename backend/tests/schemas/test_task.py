@@ -257,7 +257,6 @@ def test_task_update_allows_omitted_title():
 
 @pytest.mark.parametrize("field", ["review_date", "due_date"])
 def test_task_update_leaves_past_dates_to_service(field):
-    """The service rejects only changed past dates, so the schema must let them through."""
     TaskUpdate(**{field: date(2000, 1, 1)})
 
 

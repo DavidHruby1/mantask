@@ -9,7 +9,6 @@ from typing import Sequence, Union
 
 from alembic import op
 import sqlalchemy as sa
-from backend.app.models.enums import IntEnumType, TaskEffort
 
 # revision identifiers, used by Alembic.
 revision: str = '83e5ec226cc6'
@@ -103,7 +102,7 @@ def upgrade() -> None:
     sa.Column('position', sa.Integer(), nullable=False),
     sa.Column('review_date', sa.Date(), nullable=True),
     sa.Column('due_date', sa.Date(), nullable=True),
-    sa.Column('effort', IntEnumType(TaskEffort), nullable=True),
+    sa.Column('effort', sa.SmallInteger(), nullable=True),
     sa.Column('should_review', sa.Boolean(), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),

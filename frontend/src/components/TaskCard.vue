@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { CalendarClock, CalendarSearch } from '@lucide/vue'
 import { useTeamsStore } from '@/stores/teams'
-import { TaskEffort, TaskPriority } from '@/interfaces'
+import { TaskEffort, TaskPriority, fullName } from '@/interfaces'
 import type { TaskRead } from '@/interfaces'
 
 type Props = {
@@ -31,7 +31,8 @@ const effortColors: Record<TaskEffort, string> = {
 
 const assigneeName = computed(() => {
     const members = teamsStore.membersByTeam[props.task.team_id] ?? []
-    return members.find((member) => member.member_id === props.task.assignee_member_id)?.username
+    const assignee = members.find((member) => member.member_id === props.task.assignee_member_id)
+    return assignee ? fullName(assignee) : undefined
 })
 
 // 'YYYY-MM-DD' -> 'D. M. YYYY'

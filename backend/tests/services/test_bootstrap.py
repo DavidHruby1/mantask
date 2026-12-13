@@ -3,14 +3,15 @@ from unittest.mock import Mock, call
 
 from sqlalchemy.orm import Session
 
-from backend.app.models.enums import UserRole
+from backend.app.models.enums import TeamMemberRole
 from backend.app.schemas.bootstrap import BootstrapSetup
 from backend.app.services import bootstrap as bootstrap_service
 
 
 def test_bootstrap_application_creates_initial_state(monkeypatch):
     input_data = BootstrapSetup(
-        username="David123",
+        first_name="David",
+        last_name="Hrubý",
         email="david@example.com",
         password="Valid-password123",
         organization_name="Example Organization",
@@ -54,8 +55,8 @@ def test_bootstrap_application_creates_initial_state(monkeypatch):
     hash_password.assert_called_once_with(input_data.password)
     create_user.assert_called_once_with(
         db,
-        username="David123",
-        username_normalized="david123",
+        first_name="David",
+        last_name="Hrubý",
         email=input_data.email,
         password_hash="password-hash",
     )
@@ -63,8 +64,8 @@ def test_bootstrap_application_creates_initial_state(monkeypatch):
     create_team.assert_called_once_with(db, name=input_data.team_name)
     create_team_member.assert_has_calls(
         [
-            call(db, user_id=10, team_id=20, role=UserRole.OWNER),
-            call(db, user_id=10, team_id=30, role=UserRole.OWNER),
+            call(db, user_id=10, team_id=20, role=TeamMemberRole.OWNER),
+            call(db, user_id=10, team_id=30, role=TeamMemberRole.OWNER),
         ],
         any_order=True,
     )

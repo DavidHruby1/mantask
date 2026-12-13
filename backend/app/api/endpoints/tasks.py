@@ -87,7 +87,6 @@ def move_task(
     task_id: int,
     payload: TaskMove,
 ) -> TaskRead:
-    """Move an accessible task and commit all board and lifecycle effects atomically."""
     task = task_service.get_accessible_task(db, task_id, session.user_id)
     try:
         moved_task = task_service.move_task(db, task, payload)

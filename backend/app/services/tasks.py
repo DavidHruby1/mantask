@@ -4,7 +4,6 @@ from sqlalchemy.orm import Session
 
 from backend.app.models.user_session import UserSession
 
-from backend.app.repositories.bootstraps import get_in_progress_limit
 from backend.app.repositories.teams import (
     get_team_by_id,
     get_team_member_by_id,
@@ -14,11 +13,10 @@ from backend.app.repositories.teams import (
 from backend.app.repositories.tasks import (
     find_tasks,
     get_task_by_id,
-    count_team_tasks_by_status,
     insert_task,
     get_last_task_position,
     update_task as update_task_repository,
-    lock_task_positions,
+    lock_task_column,
     get_destination_neighbors,
     rebalance_task_column,
 )
@@ -34,7 +32,6 @@ from backend.app.models.task import Task
 from backend.app.models.enums import TaskStatus
 
 from backend.app.error import (
-    ApiInternalServerError,
     ApiConflictError,
     InvalidTaskError,
     TeamInactiveError,
@@ -44,7 +41,6 @@ from backend.app.error import (
     TaskAccessDeniedError
 )
 
-# Keep sparse ordering arithmetic within PostgreSQL's persisted INTEGER range.
 TASK_POSITION_GAP = 1000
 MAX_TASK_POSITION = 2_147_483_647
 
@@ -65,11 +61,6 @@ class TaskService:
         user_id: int,
         payload: TaskCreate
     ) -> Task:
-        """Validate task membership, then serialize capacity and sparse append allocation.
-
-        The team lock is acquired only after member checks and remains owned by the
-        endpoint's transaction through commit or rollback.
-        """
         team_id = payload.team_id
         team = get_team_by_id(db, team_id)
         if team is None:
@@ -92,11 +83,7 @@ class TaskService:
             if reviewer_member is None:
                 raise TeamMembershipError("Invalid reviewer")
 
-        # Capacity and append-position reads must observe one serialized team state.
-        lock_task_positions(db, team_id)
-        if payload.status == TaskStatus.IN_PROGRESS:
-            if not self._can_create_in_progress_task(db, team_id):
-                raise ApiConflictError("IN_PROGRESS limit reached")
+        lock_task_column(db, team_id, payload.status)
 
         filters = TaskFilters(
             team_id=team_id,
@@ -130,14 +117,9 @@ class TaskService:
         task: Task,
         payload: TaskUpdate
     ) -> Task:
-        """Validate and stage editable task fields while preserving review consistency.
-
-        Resulting reviewer membership and ``should_review`` must agree, and a task
-        already in REVIEW cannot be changed into a non-reviewable state.
-        """
         updates = payload.model_dump(exclude_unset=True)
 
-        # A date that already passed may be sent back unchanged; only a newly set date must not be past.
+        # An unchanged past date is allowed; only a newly set date must not be in the past.
         for field in ("review_date", "due_date"):
             new_date = updates.get(field)
             if (
@@ -163,7 +145,6 @@ class TaskService:
         else:
             reviewer_member_id = task.reviewer_member_id
 
-        # Validates the business rule that you can't have should_review True if no reviewer is assigned and vice-versa
         should_review = updates.get("should_review", task.should_review)
         review_date = updates.get("review_date", task.review_date)
         due_date = updates.get("due_date", task.due_date)
@@ -226,37 +207,8 @@ class TaskService:
             assignee_member_id=query.assignee_member_id,
         )
 
-    def _can_create_in_progress_task(self, db: Session, team_id: int) -> bool:
-        """Apply the configured count-based capacity rule shared by creation and movement."""
-        team = get_team_by_id(db, team_id)
-        if not team:
-            raise TeamNotFoundError()
-        if not team.is_active:
-            raise TeamInactiveError()
-
-        in_progress_limit: int | None = get_in_progress_limit(db)
-        if in_progress_limit is None:
-            raise ApiInternalServerError("App configuration is missing")
-
-        status = TaskStatus.IN_PROGRESS
-        in_progress_tasks_count: int = count_team_tasks_by_status(db, team_id, status)
-
-        return in_progress_tasks_count < in_progress_limit
-
-    def _validate_move(self, db: Session, task: Task, target_status: TaskStatus) -> None:
-        """Reject a status change that violates the board's workflow policy.
-
-        Enum declaration order defines the workflow: BACKLOG -> TODO -> IN_PROGRESS
-        -> REVIEW -> DONE. A forward move may advance exactly one stage; tasks with
-        ``should_review=False`` skip REVIEW and may advance directly from IN_PROGRESS
-        to DONE. A task that does require review cannot skip REVIEW, and a task that
-        does not require review cannot enter it. Backward moves may cross any number
-        of stages.
-
-        Entering IN_PROGRESS from another status is also rejected when the team's
-        configured count limit is full. Reordering within IN_PROGRESS does not consume
-        capacity and therefore does not run that check.
-        """
+    def _validate_move(self, task: Task, target_status: TaskStatus) -> None:
+        """Forward moves go one step (tasks without review skip REVIEW); backward moves can go any distance."""
         statuses = list(TaskStatus)
         source_index = statuses.index(task.status)
         target_index = statuses.index(target_status)
@@ -266,18 +218,10 @@ class TaskService:
 
         if target_index > source_index:
             next_index = source_index + 1
-            # For work that does not require review, DONE is the next applicable stage.
             if task.status == TaskStatus.IN_PROGRESS and not task.should_review:
                 next_index = statuses.index(TaskStatus.DONE)
             if target_index != next_index:
                 raise InvalidTaskError("Task can only move one workflow step forward")
-
-        if (
-            target_status == TaskStatus.IN_PROGRESS
-            and task.status != TaskStatus.IN_PROGRESS
-            and not self._can_create_in_progress_task(db, task.team_id)
-        ):
-            raise ApiConflictError("IN_PROGRESS limit reached")
 
     def _movement_lifecycle_updates(
         self,
@@ -285,11 +229,6 @@ class TaskService:
         target_status: TaskStatus,
         moved_at: datetime,
     ) -> dict[str, object]:
-        """Derive lifecycle timestamps and backward-event counters from one move instant.
-
-        Each re-entry into active work or review records the supplied move instant.
-        Later-stage timestamps are retained only where the destination still permits them.
-        """
         updates: dict[str, object] = {
             "started_working_at": None,
             "submitted_for_review_at": None,
@@ -321,7 +260,7 @@ class TaskService:
         anchor: Task | None,
         successor: Task | None,
     ) -> int | None:
-        """Allocate a positive distinct sparse position, or signal exhausted integer space."""
+        """Return None when there is no free position between the neighbors."""
         if anchor is None and successor is None:
             return TASK_POSITION_GAP
         if anchor is None:
@@ -338,31 +277,23 @@ class TaskService:
         return position
 
     def move_task(self, db: Session, task: Task, payload: TaskMove) -> Task:
-        """Coordinate one policy-complete move while leaving transaction completion to the endpoint.
-
-        A team advisory lock and post-lock refresh make every decision use serialized,
-        current state. Anchor validation, idempotence, sparse allocation, optional
-        destination rebalance, lifecycle state, and counters are then resolved before
-        one generic task update is staged.
-        """
-        lock_task_positions(db, task.team_id)
-        db.refresh(task)
+        # Row lock first, so two moves of the same task cannot run at the same time.
+        db.refresh(task, with_for_update=True)
+        lock_task_column(db, task.team_id, payload.target_status)
 
         if payload.anchor_task_id == task.id:
             if payload.target_status != task.status:
                 raise InvalidTaskError("A self-anchor cannot change task status")
             return task
 
-        self._validate_move(db, task, payload.target_status)
+        self._validate_move(task, payload.target_status)
         anchor, successor = get_destination_neighbors(
             db, task.team_id, payload.target_status, payload.anchor_task_id, task.id
         )
         if payload.anchor_task_id is not None and anchor is None:
             raise InvalidTaskError("Anchor is invalid or stale")
 
-        # Dropping a task back onto its current place in the same column is a no-op.
-        # The task is already there when it remains ordered between the requested
-        # anchor and successor, which were resolved without the task itself.
+        # Dropping a task back onto its current place is a no-op.
         if task.status == payload.target_status:
             task_key = (task.position, task.id)
             is_already_at_destination = (
@@ -374,31 +305,22 @@ class TaskService:
 
         position = self._calculate_move_position(anchor, successor)
         if position is None:
-            # The neighboring positions are consecutive (or at the integer limit), so
-            # no valid sparse position can be assigned. Renumber only the destination
-            # column to restore gaps, then resolve the requested insertion point again
-            # from the exact ordered list that was renumbered.
+            # No gap left: respace the column, then find the neighbors again.
             rebalanced_tasks = rebalance_task_column(
                 db, task.team_id, payload.target_status, task.id, TASK_POSITION_GAP
             )
 
             if payload.anchor_task_id is None:
-                # No anchor means "place the moved task first". The first remaining
-                # task therefore becomes its successor after the rebalance.
                 anchor = None
                 successor = rebalanced_tasks[0] if rebalanced_tasks else None
             else:
-                # The request says "place the moved task after anchor_task_id".
-                # Find that task in the rebalanced list so the next item can be
-                # used as the moved task's successor.
                 anchor_index = None
                 for index, candidate in enumerate(rebalanced_tasks):
                     if candidate.id == payload.anchor_task_id:
                         anchor_index = index
                         break
 
-                # Deletion does not use the task-position lock, so the anchor may
-                # have disappeared after the earlier validation.
+                # Deletes don't take the lock, so the anchor may be gone by now.
                 if anchor_index is None:
                     raise InvalidTaskError("Anchor is invalid or stale")
 
@@ -410,14 +332,11 @@ class TaskService:
                     else None
                 )
 
-            # Recalculate between the newly spaced neighbors. Failure now means the
-            # destination column cannot fit another positive PostgreSQL INTEGER.
             position = self._calculate_move_position(anchor, successor)
             if position is None:
                 raise ApiConflictError("No position is available in the destination column")
 
-        # A same-column reorder changes only position. Timestamps and counters describe
-        # workflow transitions, so changing them here would invent a lifecycle event.
+        # Reordering within a column must not touch timestamps or counters.
         if task.status == payload.target_status:
             return update_task_repository(task, {"position": position})
 

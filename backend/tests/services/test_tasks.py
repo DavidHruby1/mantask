@@ -7,7 +7,6 @@ from sqlalchemy.orm import Session
 
 from backend.app.error import (
     ApiConflictError,
-    ApiInternalServerError,
     InvalidTaskError,
     TaskAccessDeniedError,
     TaskNotFoundError,
@@ -152,7 +151,7 @@ def test_create_task_keeps_first_backlog_task_unassigned(monkeypatch):
     ordered_calls.attach_mock(lock_positions, "lock")
     ordered_calls.attach_mock(get_last_position, "last_position")
     monkeypatch.setattr(tasks_service, "get_team_member", get_creator)
-    monkeypatch.setattr(tasks_service, "lock_task_positions", lock_positions)
+    monkeypatch.setattr(tasks_service, "lock_task_column", lock_positions)
     monkeypatch.setattr(
         tasks_service,
         "get_last_task_position",
@@ -163,7 +162,7 @@ def test_create_task_keeps_first_backlog_task_unassigned(monkeypatch):
     result = TaskService().create_task(db, 10, payload)
 
     get_creator.assert_called_once_with(db, 20, 10)
-    lock_positions.assert_called_once_with(db, 20)
+    lock_positions.assert_called_once_with(db, 20, TaskStatus.BACKLOG)
     get_last_position.assert_called_once_with(
         db,
         TaskFilters(
@@ -174,7 +173,7 @@ def test_create_task_keeps_first_backlog_task_unassigned(monkeypatch):
     )
     assert ordered_calls.mock_calls == [
         call.creator(db, 20, 10),
-        call.lock(db, 20),
+        call.lock(db, 20, TaskStatus.BACKLOG),
         call.last_position(
             db,
             TaskFilters(
@@ -221,7 +220,7 @@ def test_create_task_validates_assignee_and_reviewer(monkeypatch):
         "get_team_member_by_id",
         get_member_by_id,
     )
-    monkeypatch.setattr(tasks_service, "lock_task_positions", lock_positions)
+    monkeypatch.setattr(tasks_service, "lock_task_column", lock_positions)
     monkeypatch.setattr(tasks_service, "get_last_task_position", get_last_position)
     monkeypatch.setattr(tasks_service, "insert_task", insert_task)
 
@@ -232,12 +231,12 @@ def test_create_task_validates_assignee_and_reviewer(monkeypatch):
         any_order=True,
     )
     assert get_member_by_id.call_count == 2
-    lock_positions.assert_called_once_with(db, 20)
+    lock_positions.assert_called_once_with(db, 20, TaskStatus.BACKLOG)
     assert ordered_calls.mock_calls == [
         call.creator(db, 20, 10),
         call.member(db, 20, 50),
         call.member(db, 20, 60),
-        call.lock(db, 20),
+        call.lock(db, 20, TaskStatus.BACKLOG),
         call.last_position(
             db,
             TaskFilters(
@@ -261,7 +260,7 @@ def test_create_task_rejects_non_member_creator(monkeypatch):
     db = Mock(spec=Session)
     lock_positions = Mock()
     monkeypatch.setattr(tasks_service, "get_team_member", Mock(return_value=None))
-    monkeypatch.setattr(tasks_service, "lock_task_positions", lock_positions)
+    monkeypatch.setattr(tasks_service, "lock_task_column", lock_positions)
 
     with pytest.raises(TeamMembershipError):
         TaskService().create_task(
@@ -287,7 +286,7 @@ def test_create_task_rejects_invalid_assignee(monkeypatch):
         "get_team_member_by_id",
         Mock(return_value=None),
     )
-    monkeypatch.setattr(tasks_service, "lock_task_positions", lock_positions)
+    monkeypatch.setattr(tasks_service, "lock_task_column", lock_positions)
     monkeypatch.setattr(tasks_service, "insert_task", insert_task)
 
     with pytest.raises(TeamMembershipError, match="Invalid assignee"):
@@ -320,7 +319,7 @@ def test_create_task_rejects_invalid_reviewer(monkeypatch):
         "get_team_member_by_id",
         Mock(return_value=None),
     )
-    monkeypatch.setattr(tasks_service, "lock_task_positions", lock_positions)
+    monkeypatch.setattr(tasks_service, "lock_task_column", lock_positions)
     monkeypatch.setattr(tasks_service, "insert_task", insert_task)
 
     with pytest.raises(TeamMembershipError, match="Invalid reviewer"):
@@ -353,36 +352,27 @@ def test_create_in_progress_task_sets_start_time(monkeypatch):
     get_creator = Mock(return_value=SimpleNamespace(id=40))
     lock_positions = Mock()
     get_team = Mock(return_value=SimpleNamespace(is_active=True))
-    get_limit = Mock(return_value=3)
-    count_tasks = Mock(return_value=2)
     get_last_position = Mock(return_value=None)
     insert_task = Mock(return_value=task)
     ordered_calls = Mock()
     ordered_calls.attach_mock(get_creator, "creator")
     ordered_calls.attach_mock(lock_positions, "lock")
     ordered_calls.attach_mock(get_team, "team")
-    ordered_calls.attach_mock(get_limit, "limit")
-    ordered_calls.attach_mock(count_tasks, "capacity_count")
     ordered_calls.attach_mock(get_last_position, "last_position")
     monkeypatch.setattr(tasks_service, "datetime", datetime_mock)
     monkeypatch.setattr(tasks_service, "get_team_member", get_creator)
-    monkeypatch.setattr(tasks_service, "lock_task_positions", lock_positions)
+    monkeypatch.setattr(tasks_service, "lock_task_column", lock_positions)
     monkeypatch.setattr(tasks_service, "get_team_by_id", get_team)
-    monkeypatch.setattr(tasks_service, "get_in_progress_limit", get_limit)
-    monkeypatch.setattr(tasks_service, "count_team_tasks_by_status", count_tasks)
     monkeypatch.setattr(tasks_service, "get_last_task_position", get_last_position)
     monkeypatch.setattr(tasks_service, "insert_task", insert_task)
 
     result = TaskService().create_task(db, 10, payload)
 
-    lock_positions.assert_called_once_with(db, 20)
+    lock_positions.assert_called_once_with(db, 20, TaskStatus.IN_PROGRESS)
     assert ordered_calls.mock_calls == [
         call.team(db, 20),
         call.creator(db, 20, 10),
-        call.lock(db, 20),
-        call.team(db, 20),
-        call.limit(db),
-        call.capacity_count(db, 20, TaskStatus.IN_PROGRESS),
+        call.lock(db, 20, TaskStatus.IN_PROGRESS),
         call.last_position(
             db,
             TaskFilters(
@@ -403,45 +393,6 @@ def test_create_in_progress_task_sets_start_time(monkeypatch):
     assert result is task
 
 
-def test_create_in_progress_task_rejects_reached_limit(monkeypatch):
-    db = Mock(spec=Session)
-    lock_positions = Mock()
-    insert_task = Mock()
-    monkeypatch.setattr(tasks_service, "lock_task_positions", lock_positions)
-    monkeypatch.setattr(
-        tasks_service,
-        "get_team_by_id",
-        Mock(return_value=SimpleNamespace(is_active=True)),
-    )
-    monkeypatch.setattr(tasks_service, "get_in_progress_limit", Mock(return_value=3))
-    monkeypatch.setattr(
-        tasks_service,
-        "count_team_tasks_by_status",
-        Mock(return_value=3),
-    )
-    monkeypatch.setattr(
-        tasks_service,
-        "get_team_member",
-        Mock(return_value=SimpleNamespace(id=40)),
-    )
-    monkeypatch.setattr(tasks_service, "insert_task", insert_task)
-
-    with pytest.raises(ApiConflictError, match="IN_PROGRESS limit reached"):
-        TaskService().create_task(
-            db,
-            10,
-            TaskCreate(
-                team_id=20,
-                title="Started task",
-                status=TaskStatus.IN_PROGRESS,
-                should_review=False,
-            ),
-        )
-
-    lock_positions.assert_called_once_with(db, 20)
-    insert_task.assert_not_called()
-
-
 def test_create_task_rejects_inactive_team(monkeypatch):
     db = Mock(spec=Session)
     lock_positions = Mock()
@@ -450,7 +401,7 @@ def test_create_task_rejects_inactive_team(monkeypatch):
         "get_team_member",
         Mock(return_value=SimpleNamespace(id=40)),
     )
-    monkeypatch.setattr(tasks_service, "lock_task_positions", lock_positions)
+    monkeypatch.setattr(tasks_service, "lock_task_column", lock_positions)
     monkeypatch.setattr(
         tasks_service,
         "get_team_by_id",
@@ -487,37 +438,6 @@ def test_create_task_rejects_missing_team(monkeypatch):
     get_creator.assert_not_called()
 
 
-def test_create_in_progress_task_requires_app_configuration(monkeypatch):
-    db = Mock(spec=Session)
-    lock_positions = Mock()
-    monkeypatch.setattr(
-        tasks_service,
-        "get_team_member",
-        Mock(return_value=SimpleNamespace(id=40)),
-    )
-    monkeypatch.setattr(tasks_service, "lock_task_positions", lock_positions)
-    monkeypatch.setattr(
-        tasks_service,
-        "get_team_by_id",
-        Mock(return_value=SimpleNamespace(is_active=True)),
-    )
-    monkeypatch.setattr(tasks_service, "get_in_progress_limit", Mock(return_value=None))
-
-    with pytest.raises(ApiInternalServerError, match="App configuration is missing"):
-        TaskService().create_task(
-            db,
-            10,
-            TaskCreate(
-                team_id=20,
-                title="Started task",
-                status=TaskStatus.IN_PROGRESS,
-                should_review=False,
-            ),
-        )
-
-    lock_positions.assert_called_once_with(db, 20)
-
-
 def test_create_task_rejects_exhausted_sparse_position(monkeypatch):
     db = Mock(spec=Session)
     lock_positions = Mock()
@@ -527,7 +447,7 @@ def test_create_task_rejects_exhausted_sparse_position(monkeypatch):
         "get_team_member",
         Mock(return_value=SimpleNamespace(id=40)),
     )
-    monkeypatch.setattr(tasks_service, "lock_task_positions", lock_positions)
+    monkeypatch.setattr(tasks_service, "lock_task_column", lock_positions)
     monkeypatch.setattr(
         tasks_service,
         "get_last_task_position",
@@ -549,7 +469,7 @@ def test_create_task_rejects_exhausted_sparse_position(monkeypatch):
             TaskCreate(team_id=20, title="Overflow task", should_review=False),
         )
 
-    lock_positions.assert_called_once_with(db, 20)
+    lock_positions.assert_called_once_with(db, 20, TaskStatus.BACKLOG)
     insert_task.assert_not_called()
 
 
@@ -986,7 +906,7 @@ def test_move_task_updates_backward_lifecycle(
     update_task = Mock(return_value=task)
     datetime_mock = Mock(wraps=datetime)
     datetime_mock.now.return_value = _MOVED_AT
-    monkeypatch.setattr(tasks_service, "lock_task_positions", lock_positions)
+    monkeypatch.setattr(tasks_service, "lock_task_column", lock_positions)
     monkeypatch.setattr(tasks_service, "get_destination_neighbors", get_neighbors)
     monkeypatch.setattr(tasks_service, "update_task_repository", update_task)
     monkeypatch.setattr(tasks_service, "datetime", datetime_mock)
@@ -995,12 +915,6 @@ def test_move_task_updates_backward_lifecycle(
         "get_team_by_id",
         Mock(return_value=SimpleNamespace(is_active=True)),
     )
-    monkeypatch.setattr(tasks_service, "get_in_progress_limit", Mock(return_value=3))
-    monkeypatch.setattr(
-        tasks_service,
-        "count_team_tasks_by_status",
-        Mock(return_value=0),
-    )
 
     result = TaskService().move_task(
         db,
@@ -1008,8 +922,8 @@ def test_move_task_updates_backward_lifecycle(
         TaskMove(target_status=target_status),
     )
 
-    lock_positions.assert_called_once_with(db, 20)
-    db.refresh.assert_called_once_with(task)
+    lock_positions.assert_called_once_with(db, 20, target_status)
+    db.refresh.assert_called_once_with(task, with_for_update=True)
     get_neighbors.assert_called_once_with(db, 20, target_status, None, 1)
     update_task.assert_called_once_with(
         task,
@@ -1071,7 +985,7 @@ def test_move_task_keeps_counters_stable(
         completed_at=None,
     )
     update_task = Mock(return_value=task)
-    monkeypatch.setattr(tasks_service, "lock_task_positions", Mock())
+    monkeypatch.setattr(tasks_service, "lock_task_column", Mock())
     monkeypatch.setattr(
         tasks_service,
         "get_destination_neighbors",
@@ -1106,7 +1020,7 @@ def test_SVC_007_move_task_rejects_review_for_non_reviewable_task(monkeypatch):
     )
     get_neighbors = Mock()
     update_task = Mock()
-    monkeypatch.setattr(tasks_service, "lock_task_positions", Mock())
+    monkeypatch.setattr(tasks_service, "lock_task_column", Mock())
     monkeypatch.setattr(tasks_service, "get_destination_neighbors", get_neighbors)
     monkeypatch.setattr(tasks_service, "update_task_repository", update_task)
 
@@ -1135,18 +1049,14 @@ def test_SVC_008_move_task_rejects_status_change_with_self_anchor(monkeypatch):
     lock_positions = Mock()
     get_neighbors = Mock()
     get_team = Mock()
-    get_limit = Mock()
-    count_tasks = Mock()
     update_task = Mock()
     rebalance = Mock()
     ordered_calls = Mock()
     ordered_calls.attach_mock(lock_positions, "lock")
     ordered_calls.attach_mock(db.refresh, "refresh")
-    monkeypatch.setattr(tasks_service, "lock_task_positions", lock_positions)
+    monkeypatch.setattr(tasks_service, "lock_task_column", lock_positions)
     monkeypatch.setattr(tasks_service, "get_destination_neighbors", get_neighbors)
     monkeypatch.setattr(tasks_service, "get_team_by_id", get_team)
-    monkeypatch.setattr(tasks_service, "get_in_progress_limit", get_limit)
-    monkeypatch.setattr(tasks_service, "count_team_tasks_by_status", count_tasks)
     monkeypatch.setattr(tasks_service, "update_task_repository", update_task)
     monkeypatch.setattr(tasks_service, "rebalance_task_column", rebalance)
 
@@ -1160,11 +1070,12 @@ def test_SVC_008_move_task_rejects_status_change_with_self_anchor(monkeypatch):
             TaskMove(target_status=TaskStatus.DONE, anchor_task_id=1),
         )
 
-    assert ordered_calls.mock_calls == [call.lock(db, 20), call.refresh(task)]
+    assert ordered_calls.mock_calls == [
+        call.refresh(task, with_for_update=True),
+        call.lock(db, 20, TaskStatus.DONE),
+    ]
     get_neighbors.assert_not_called()
     get_team.assert_not_called()
-    get_limit.assert_not_called()
-    count_tasks.assert_not_called()
     update_task.assert_not_called()
     rebalance.assert_not_called()
 
@@ -1174,7 +1085,7 @@ def test_SVC_008_move_task_returns_refreshed_task_for_same_status_self_anchor(
 ):
     db = Mock(spec=Session)
     task = _task_for_move(TaskStatus.BACKLOG)
-    monkeypatch.setattr(tasks_service, "lock_task_positions", Mock())
+    monkeypatch.setattr(tasks_service, "lock_task_column", Mock())
 
     result = TaskService().move_task(
         db,
@@ -1198,7 +1109,7 @@ def test_SVC_009_move_task_returns_task_for_current_adjacency(monkeypatch):
     successor = SimpleNamespace(id=3, position=3000)
     update_task = Mock()
     rebalance = Mock()
-    monkeypatch.setattr(tasks_service, "lock_task_positions", Mock())
+    monkeypatch.setattr(tasks_service, "lock_task_column", Mock())
     monkeypatch.setattr(
         tasks_service,
         "get_destination_neighbors",
@@ -1248,7 +1159,7 @@ def test_move_task_rejects_invalid_client_input(
     )
     get_neighbors = Mock(return_value=(None, None))
     update_task = Mock()
-    monkeypatch.setattr(tasks_service, "lock_task_positions", Mock())
+    monkeypatch.setattr(tasks_service, "lock_task_column", Mock())
     monkeypatch.setattr(tasks_service, "get_destination_neighbors", get_neighbors)
     monkeypatch.setattr(tasks_service, "update_task_repository", update_task)
 
@@ -1266,7 +1177,7 @@ def test_move_task_rejects_invalid_client_input(
     update_task.assert_not_called()
 
 
-def test_SVC_011_move_task_rebalances_active_reorder_without_capacity_read(
+def test_SVC_011_move_task_rebalances_active_reorder(
     monkeypatch,
 ):
     db = Mock(spec=Session)
@@ -1281,19 +1192,15 @@ def test_SVC_011_move_task_rebalances_active_reorder_without_capacity_read(
     rebalanced_anchor = SimpleNamespace(id=2, position=1000)
     rebalanced_successor = SimpleNamespace(id=3, position=2000)
     get_team = Mock()
-    get_limit = Mock()
-    count_tasks = Mock()
     rebalance = Mock(return_value=[rebalanced_anchor, rebalanced_successor])
     update_task = Mock(return_value=task)
-    monkeypatch.setattr(tasks_service, "lock_task_positions", Mock())
+    monkeypatch.setattr(tasks_service, "lock_task_column", Mock())
     monkeypatch.setattr(
         tasks_service,
         "get_destination_neighbors",
         Mock(return_value=(original_anchor, original_successor)),
     )
     monkeypatch.setattr(tasks_service, "get_team_by_id", get_team)
-    monkeypatch.setattr(tasks_service, "get_in_progress_limit", get_limit)
-    monkeypatch.setattr(tasks_service, "count_team_tasks_by_status", count_tasks)
     monkeypatch.setattr(tasks_service, "rebalance_task_column", rebalance)
     monkeypatch.setattr(tasks_service, "update_task_repository", update_task)
 
@@ -1304,8 +1211,6 @@ def test_SVC_011_move_task_rebalances_active_reorder_without_capacity_read(
     )
 
     get_team.assert_not_called()
-    get_limit.assert_not_called()
-    count_tasks.assert_not_called()
     rebalance.assert_called_once_with(
         db,
         20,
@@ -1315,42 +1220,6 @@ def test_SVC_011_move_task_rebalances_active_reorder_without_capacity_read(
     )
     update_task.assert_called_once_with(task, {"position": 1500})
     assert result is task
-
-
-def test_move_task_rejects_entry_when_in_progress_limit_is_reached(monkeypatch):
-    db = Mock(spec=Session)
-    task = _task_for_move(
-        TaskStatus.TODO,
-        started_working_at=None,
-        submitted_for_review_at=None,
-        completed_at=None,
-    )
-    get_neighbors = Mock()
-    update_task = Mock()
-    monkeypatch.setattr(tasks_service, "lock_task_positions", Mock())
-    monkeypatch.setattr(
-        tasks_service,
-        "get_team_by_id",
-        Mock(return_value=SimpleNamespace(is_active=True)),
-    )
-    monkeypatch.setattr(tasks_service, "get_in_progress_limit", Mock(return_value=3))
-    monkeypatch.setattr(
-        tasks_service,
-        "count_team_tasks_by_status",
-        Mock(return_value=3),
-    )
-    monkeypatch.setattr(tasks_service, "get_destination_neighbors", get_neighbors)
-    monkeypatch.setattr(tasks_service, "update_task_repository", update_task)
-
-    with pytest.raises(ApiConflictError, match="IN_PROGRESS limit reached"):
-        TaskService().move_task(
-            db,
-            task,
-            TaskMove(target_status=TaskStatus.IN_PROGRESS),
-        )
-
-    get_neighbors.assert_not_called()
-    update_task.assert_not_called()
 
 
 def test_get_accessible_task_returns_team_task(monkeypatch):
@@ -1422,3 +1291,20 @@ def test_get_accessible_task_requires_active_team(monkeypatch):
 
     with pytest.raises(TeamInactiveError):
         TaskService().get_accessible_task(db, task_id=1, user_id=10)
+
+
+def test_lock_task_column_uses_different_keys_per_column_and_team():
+    from backend.app.repositories import tasks as tasks_repository
+
+    db = Mock(spec=Session)
+
+    tasks_repository.lock_task_column(db, 20, TaskStatus.TODO)
+    tasks_repository.lock_task_column(db, 20, TaskStatus.REVIEW)
+    tasks_repository.lock_task_column(db, 21, TaskStatus.TODO)
+
+    keys = [
+        (params["column_key"], params["team_id"])
+        for _, params in (lock_call.args for lock_call in db.execute.call_args_list)
+    ]
+    namespace = tasks_repository.TASK_POSITIONS_LOCK_NAMESPACE
+    assert keys == [(namespace + 1, 20), (namespace + 3, 20), (namespace + 1, 21)]

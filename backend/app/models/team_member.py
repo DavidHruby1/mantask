@@ -18,7 +18,7 @@ from sqlalchemy.orm import (
 )
 
 from backend.app.core.db import Base
-from backend.app.models.enums import UserRole
+from backend.app.models.enums import TeamMemberRole
 
 if TYPE_CHECKING:
     from backend.app.models.task import Task
@@ -44,9 +44,9 @@ class TeamMember(Base):
         ForeignKey("app_users.id", ondelete="RESTRICT"),
         nullable=False,
     )
-    role: Mapped[UserRole] = mapped_column(
+    role: Mapped[TeamMemberRole] = mapped_column(
         Enum(
-            UserRole,
+            TeamMemberRole,
             name="team_member_role",
             values_callable=lambda e: [item.value for item in e],
             validate_strings=True

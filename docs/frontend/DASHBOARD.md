@@ -408,30 +408,6 @@ otevřeným detailem UI specifikace.
 Aktivní prioritní sort musí být viditelně označený. Uživatel tak ví, proč nelze
 ručně změnit pořadí karet uvnitř sloupce.
 
-## WIP Limit
-
-`NOW` v produktu neexistuje a nesmí se zobrazovat ani odvozovat.
-
-WIP limit se týká sloupce `In progress` a počítá všechny úkoly v tomto sloupci
-pro konkrétního assigneeho.
-
-Pokud je limit nastavený na `3`, každý uživatel může mít v aktivním týmu nejvýše
-3 své úkoly v `In progress`. Nejde o jednu společnou kapacitu celého týmu.
-
-Při přesunu úkolu do `In progress` se ověří kapacita jeho assigneeho. Pokud je
-limit plný, backend přesun odmítne a frontend zobrazí varování.
-
-Stejná kontrola platí pro vytvoření úkolu rovnou v `In progress`. Změna assigneeho
-úkolu, který už je v `In progress`, musí respektovat limit nového assigneeho.
-
-V MVP je hodnota limitu společná konfigurační hodnota, ale její kapacita se
-počítá samostatně pro každého assigneeho. Konfigurovatelný limit zvlášť pro každý
-tým je budoucí team setting.
-
-Pravidlo pro případný neassignee úkol v `In progress` je otevřené a musí být
-definované před podporou takového stavu. Vytváření úkolu bez assigneeho se běžně
-nepředpokládá, protože nový úkol se standardně přiřadí jeho tvůrci.
-
 ## Workflow
 
 Workflow a povolené přechody určuje backend. Frontend nesmí nabízet přesuny,
@@ -564,7 +540,6 @@ Dashboard musí respektovat aktuální backendový kontrakt:
 - přesun používá samostatný move endpoint,
 - `TaskUpdate` nemění status ani pozici,
 - status a pozice se mění přes workflow move,
-- WIP překročení vrací konflikt,
 - neplatný přechod nebo anchor vrací chybu,
 - klient má po konfliktu refetchovat data.
 
@@ -572,10 +547,6 @@ Současný backend má na `Task` jedno textové pole `layer`, zatímco schválen
 produktové chování vyžaduje mnoho layers. Multi-layer funkcionalita proto není
 kompletní, dokud nebude backendový model, API a databázový kontrakt upravený na
 vztah tasku k více týmovým layer entitám.
-
-Současný backend také počítá `In progress` kapacitu za celý tým. Požadované MVP
-chování je kapacita samostatně pro každého assigneeho, takže backendové pravidlo
-musí odpovídat této specifikaci dříve, než bude WIP limit považovaný za hotový.
 
 ## Mimo MVP
 
@@ -595,7 +566,6 @@ Následující funkce nejsou součástí první verze dashboardu:
 - role-based authorization,
 - týmové pozvánky,
 - vytváření a správa týmů včetně administrátorských team settings,
-- samostatný WIP limit pro každý tým,
 - nastavitelný výchozí stav nových úkolů,
 - další moduly v `NavMenu`.
 

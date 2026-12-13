@@ -13,8 +13,7 @@ export const useAuthStore = defineStore('auth', () => {
     const currentUser = ref<UserRead | null>(null)
     let activeCurrentUserController: AbortController | null = null
 
-    // Refreshes the bootstrap and authentication state used for routing.
-    // Values are updated together so a failed request cannot leave a partial new state.
+    // Values are updated together so a failed request cannot leave partial state.
     async function loadStatus(): Promise<void> {
         if (bootstrapped.value !== true) {
             const bootstrapStatus = await authApi.getBootstrapStatus()
@@ -84,8 +83,7 @@ export const useAuthStore = defineStore('auth', () => {
         tasksStore().reset()
     }
 
-    // Submits the initial application setup and updates the auth state after the server creates a session.
-    // It returns false after logging a failure so the calling view can stay on the form without duplicating error handling.
+    // Returns false on failure so the view can stay on the form.
     async function bootstrap(payload: BootstrapSetup): Promise<boolean> {
         try {
             const bootstrapResult = await authApi.bootstrapSetup(payload)

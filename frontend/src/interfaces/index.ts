@@ -1,9 +1,17 @@
+export interface FullName {
+    first_name: string
+    last_name: string
+}
+
+export function fullName(person: FullName): string {
+    return `${person.first_name} ${person.last_name}`
+}
+
 export interface BootstrapStatus {
     bootstrapped: boolean
 }
 
-export interface BootstrapSetup {
-    username: string
+export interface BootstrapSetup extends FullName {
     email: string
     password: string
     organization_name: string
@@ -25,10 +33,10 @@ export interface LoginResult {
 }
 
 export enum TaskPriority {
-    LOW = "low",
-    MEDIUM = "medium",
-    HIGH = "high",
-    URGENT = "urgent",
+    LOW = 1,
+    MEDIUM = 2,
+    HIGH = 3,
+    URGENT = 4,
 }
 
 export enum TaskEffort {
@@ -111,9 +119,8 @@ export interface TaskMove {
     anchor_task_id: number | null
 }
 
-export interface UserRead {
+export interface UserRead extends FullName {
     id: number
-    username: string
     email: string
     is_active: boolean
     profile_picture_path?: string | null
@@ -123,10 +130,9 @@ export interface UserRead {
 
 export type TeamMemberRole = 'owner' | 'admin' | 'member' | 'contractor' | 'guest'
 
-export interface TeamMemberRead {
+export interface TeamMemberRead extends FullName {
     member_id: number
     user_id: number
-    username: string
     email: string
     role: TeamMemberRole
 }

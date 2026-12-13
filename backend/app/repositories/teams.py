@@ -2,7 +2,7 @@ from sqlalchemy import exists, select
 from sqlalchemy.orm import Session, joinedload
 
 from backend.app.models.team import Team
-from backend.app.models.enums import TeamType, UserRole
+from backend.app.models.enums import TeamType, TeamMemberRole
 from backend.app.models.user import User
 from backend.app.models.team_member import TeamMember
 from backend.app.repositories.users import get_user_by_id
@@ -28,7 +28,7 @@ def create_team_member(
     db: Session,
     user_id: int,
     team_id: int,
-    role: UserRole,
+    role: TeamMemberRole,
 ) -> TeamMember:
     team_member = TeamMember(
         user_id=user_id,

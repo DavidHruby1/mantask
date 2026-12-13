@@ -18,17 +18,11 @@ from backend.app.models.enums import TaskEffort, TaskPriority, TaskStatus
 
 
 def earliest_allowed_task_date() -> date:
-    """Return the oldest date a client may still call "today".
-
-    Clients pick dates in their own time zone, which can be up to one day behind UTC,
-    so one day of tolerance keeps a valid local "today" from being rejected as past.
-    """
+    """Allow yesterday (UTC) because a client's local date can be a day behind UTC."""
     return datetime.now(timezone.utc).date() - timedelta(days=1)
 
 
 class TaskCreate(BaseModel):
-    """Validate task creation input, defaulting new work to the backlog column."""
-
     team_id: int
     assignee_member_id: int | None = None
     reviewer_member_id: int | None = None
@@ -69,9 +63,6 @@ class TaskCreate(BaseModel):
     @field_validator("status")
     @classmethod
     def validate_status(cls, status: TaskStatus) -> TaskStatus:
-        """Restrict creation to entry statuses; later lifecycle changes belong to task policy."""
-        if status not in TaskStatus:
-            raise ValueError("Invalid status")
         if status not in [TaskStatus.BACKLOG, TaskStatus.TODO, TaskStatus.IN_PROGRESS]:
             raise ValueError("Status must be BACKLOG, TODO or IN_PROGRESS")
         return status
@@ -124,12 +115,11 @@ class TaskUpdate(BaseModel):
             raise ValueError("Layer cannot be empty or whitespace")
         return layer.lower().strip()
 
-    # Past dates are checked in the task service, which can tell a new date from an unchanged one.
+    # Past dates are checked in the service, which knows whether the date changed.
 
     @model_validator(mode="before")
     @classmethod
     def reject_null_required_fields(cls, data):
-        """Reject explicit nulls that would violate required task columns."""
         if (not isinstance(data, dict)):
             return data
         if "title" in data and data["title"] is None:
@@ -145,8 +135,6 @@ class TaskMove(BaseModel):
 
 
 class TaskRead(BaseModel):
-    """Expose persisted task state while matching the database's positive-position contract."""
-
     model_config = ConfigDict(from_attributes=True)
 
     id: int

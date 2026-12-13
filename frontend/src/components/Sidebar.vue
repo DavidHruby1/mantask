@@ -17,6 +17,7 @@ import {
     Power,
 } from '@lucide/vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
+import { fullName } from '@/interfaces'
 import type { AllowedStatus } from '@/interfaces'
 import type { Component } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
@@ -101,7 +102,7 @@ async function logout() {
                 <span
                     class="font-medium text-foreground-primary"
                 >
-                    {{ currentUser?.username ?? '' }}
+                    {{ currentUser ? fullName(currentUser) : '' }}
                 </span>
             </div>
         </div>

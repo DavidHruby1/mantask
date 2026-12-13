@@ -18,7 +18,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.app.core.db import Base
-from backend.app.models.enums import TaskStatus, TaskPriority, TaskEffort, IntEnumType
+from backend.app.models.enums import TaskStatus
 
 if TYPE_CHECKING:
     from backend.app.models.team_member import TeamMember
@@ -26,8 +26,6 @@ if TYPE_CHECKING:
 
 
 class Task(Base):
-    """Persist a team task while enforcing lifecycle and board-position invariants."""
-
     __tablename__ = "tasks"
 
     __table_args__ = (
@@ -64,6 +62,8 @@ class Task(Base):
             "review_date IS NULL OR due_date IS NULL OR review_date <= due_date",
             name="task_review_date_not_after_due_date",
         ),
+        CheckConstraint("priority IN (1, 2, 3, 4)", name="task_priority_valid"),
+        CheckConstraint("effort IN (1, 2, 3, 5, 8)", name="task_effort_valid"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -96,21 +96,13 @@ class Task(Base):
             validate_strings=True
         ),
         nullable=False,
-        server_default=text("'backlog'::task_status"),
+        server_default=text("'backlog'"),
     )
-    priority: Mapped[TaskPriority | None] = mapped_column(
-        Enum(
-            TaskPriority,
-            name="task_priority",
-            values_callable=lambda e: [item.value for item in e],
-            validate_strings=True
-        ),
-        nullable=True
-    )
+    priority: Mapped[int | None] = mapped_column(Integer, nullable=True)
     position: Mapped[int] = mapped_column(Integer, nullable=False)
     review_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
-    effort: Mapped[TaskEffort | None] = mapped_column(IntEnumType(TaskEffort), nullable=True)
+    effort: Mapped[int | None] = mapped_column(Integer, nullable=True)
     should_review: Mapped[bool] = mapped_column(Boolean, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

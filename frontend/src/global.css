@@ -76,7 +76,7 @@
         var(--color-accent-deep) 100%
     );
 
-    /* Kanban status column: flat surface-column behind the sticky header (keep the header on the same token), then easing into a cool grey. */
+    /* Kanban column. The sticky header must use the same surface-column token. */
     --background-image-column-gradient: linear-gradient(
         180deg,
         var(--color-surface-column) 0%,

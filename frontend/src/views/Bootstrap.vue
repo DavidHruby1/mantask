@@ -7,7 +7,7 @@ import {
     emailError,
     nameError,
     passwordError,
-    usernameError,
+    personNameError,
 } from '@/utils/validation'
 import { useFormErrors } from '@/composables/useFormErrors'
 
@@ -18,7 +18,8 @@ import type { BootstrapSetup } from '@/interfaces'
 
 const authStore = useAuthStore()
 const router = useRouter()
-const username = ref<string>('')
+const firstName = ref<string>('')
+const lastName = ref<string>('')
 const email = ref<string>('')
 const password = ref<string>('')
 const organization = ref<string>('')
@@ -26,7 +27,8 @@ const team = ref<string>('')
 const bootstrapSecret = ref<string>('')
 const isSubmitting = ref(false)
 const { errors, validateField, validateAll, clearError } = useFormErrors({
-    username: () => usernameError(username.value),
+    firstName: () => personNameError(firstName.value, 'First name'),
+    lastName: () => personNameError(lastName.value, 'Last name'),
     email: () => emailError(email.value),
     password: () => passwordError(password.value),
     organization: () => nameError(organization.value, 'Organization name'),
@@ -41,7 +43,8 @@ async function handleBootstrapSubmit() {
 
     try {
         const payload: BootstrapSetup = {
-            username: username.value.trim(),
+            first_name: firstName.value.trim(),
+            last_name: lastName.value.trim(),
             email: email.value.trim(),
             password: password.value,
             organization_name: organization.value.trim(),
@@ -83,13 +86,24 @@ async function handleBootstrapSubmit() {
             </p>
 
             <Input
-                v-model="username"
-                id="username"
-                aria-label="Username"
+                v-model="firstName"
+                id="first-name"
+                aria-label="First name"
                 type="text"
-                placeholder="Username"
-                :error="errors.username"
-                @blur="username.trim() === '' ? clearError('username') : validateField('username')"
+                placeholder="First name"
+                :error="errors.firstName"
+                @blur="
+                    firstName.trim() === '' ? clearError('firstName') : validateField('firstName')
+                "
+            />
+            <Input
+                v-model="lastName"
+                id="last-name"
+                aria-label="Last name"
+                type="text"
+                placeholder="Last name"
+                :error="errors.lastName"
+                @blur="lastName.trim() === '' ? clearError('lastName') : validateField('lastName')"
             />
             <Input
                 v-model="email"

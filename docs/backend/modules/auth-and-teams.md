@@ -16,7 +16,7 @@ This module owns bootstrap, login/logout, current-session lookup, and the core u
 
 `POST /bootstrap/setup` first checks `is_bootstrapped(db)`. If an app config row already exists, it rejects the request. It then compares the submitted bootstrap secret with `settings.BOOTSTRAP_SECRET` using `secrets.compare_digest` and rejects missing or mismatched secrets.
 
-When allowed, `bootstrap_application()` creates the singleton `AppConfig`, creates the first `User` with an argon2 password hash, creates a private team and a shared team, and adds `TeamMember` rows for both with `UserRole.OWNER`.
+When allowed, `bootstrap_application()` creates the singleton `AppConfig`, creates the first `User` with an argon2 password hash, creates a private team and a shared team, and adds `TeamMember` rows for both with `TeamMemberRole.OWNER`.
 
 The endpoint then creates a session, commits, sets the session cookie, and returns `BootstrapResult` with `bootstrapped=True`. The response body does not include the raw session token or a selected team.
 
@@ -34,15 +34,15 @@ On success, `LoginService.create_session()` generates a URL-safe token with `sec
 
 ### Persistence model
 
-`User` rows live in `app_users`. The table enforces nonblank username, normalized username, email, and password hash values, with active-user unique indexes on normalized username and email. It also tracks `is_active`, timestamps, and `profile_picture_path`, and it exposes `team_members` and `sessions` relationships.
+`User` rows live in `app_users`. The table enforces nonblank `first_name`, `last_name`, email, and password hash values, with an active-user unique index on email. It also tracks `is_active`, timestamps, and `profile_picture_path`, and it exposes `team_members` and `sessions` relationships.
 
 `UserSession` rows live in `user_sessions`. Each row stores only the SHA-256 hash of the raw session token, plus `created_at`, `expires_at`, `revoked_at`, and the owning `user_id`.
 
 `Team` rows live in `teams`. `TeamType` is a string enum with `private` and `team`. The table enforces that private teams must have `private_owner_user_id` set and shared teams must not, and it keeps a uniqueness rule on `private_owner_user_id`. Teams are active by default and expose `members` and `tasks` relationships.
 
-`TeamMember` rows live in `team_members`. Each row links one user to one team, keeps a `UserRole` value (`owner`, `admin`, `member`, `contractor`, or `guest`), and enforces uniqueness on `(team_id, user_id)`. The model also exposes reverse relationships to the team, user, and task-assignment roles.
+`TeamMember` rows live in `team_members`. Each row links one user to one team, keeps a `TeamMemberRole` value (`owner`, `admin`, `member`, `contractor`, or `guest`), and enforces uniqueness on `(team_id, user_id)`. The model also exposes reverse relationships to the team, user, and task-assignment roles.
 
-`AppConfig` is a singleton table with `id = 1`, `organization_name`, `initialized_at`, and `in_progress_limit`.
+`AppConfig` is a singleton table with `id = 1`, `organization_name`, and `initialized_at`.
 
 ## Data Flow
 
@@ -58,7 +58,7 @@ On success, `LoginService.create_session()` generates a URL-safe token with `sec
 - `app/repositories/users.py`: creates users and session records, and looks up users/sessions by email or token hash.
 - `app/repositories/teams.py`: creates teams and memberships and supports team access checks.
 - `app/repositories/bootstraps.py`: checks whether bootstrap already happened and reads `AppConfig` data.
-- `app/models/enums.py`: defines `UserRole` and `TeamType`.
+- `app/models/enums.py`: defines `TeamMemberRole` and `TeamType`.
 - `app/models/user.py`, `app/models/user_session.py`, `app/models/team.py`, `app/models/team_member.py`, `app/models/app_config.py`: persistence for the auth/bootstrap flow.
 
 ## Known Risks
@@ -78,7 +78,7 @@ On success, `LoginService.create_session()` generates a URL-safe token with `sec
 - `app/models/team.py`: team table, enum usage, and ownership constraint.
 - `app/models/team_member.py`: team membership table and role enum.
 - `app/models/app_config.py`: singleton bootstrap config table.
-- `app/models/enums.py`: `UserRole` and `TeamType` values.
+- `app/models/enums.py`: `TeamMemberRole` and `TeamType` values.
 - `app/repositories/users.py`: user and session persistence helpers.
 - `app/repositories/teams.py`: team and membership persistence helpers.
 - `app/repositories/bootstraps.py`: bootstrap state helpers.
