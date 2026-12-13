@@ -3,6 +3,7 @@ from pydantic import (
     BaseModel,
     EmailStr,
     Field,
+    field_validator,
 )
 
 
@@ -12,7 +13,12 @@ PASSWORD_REGEX = re.compile(r'^[A-Za-z0-9\-_:!@#$%^&*()\[\]{};<>?/\\|~\."+\',`=]
 class LoginInput(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=8, max_length=128)
-    
+
+    @field_validator("email")
+    @classmethod
+    def lowercase_email(cls, email: str) -> str:
+        return email.lower()
+
 
 class LoginResult(BaseModel):
     authenticated: bool
@@ -25,6 +31,11 @@ class RegisterInput(BaseModel):
     last_name: str = Field(..., min_length=1, max_length=50)
     password: str = Field(..., min_length=8, max_length=128)
     password_confirmation: str = Field(..., min_length=8, max_length=128)
+
+    @field_validator("email")
+    @classmethod
+    def lowercase_email(cls, email: str) -> str:
+        return email.lower()
 
     @field_validator("first_name", "last_name")
     @classmethod

@@ -15,7 +15,7 @@ NAME_REGEX = re.compile(r"^[\w\-:,. ]+$")
 class BootstrapSetup(BaseModel):
     first_name: str = Field(..., min_length=1, max_length=50)
     last_name: str = Field(..., min_length=1, max_length=50)
-    email: EmailStr # No need to normalize, EmailStr already strips and lowercases
+    email: EmailStr
     password: str = Field(..., min_length=8, max_length=128)
     organization_name: str = Field(..., min_length=1, max_length=100)
     team_name: str = Field(..., min_length=1, max_length=100)
@@ -28,6 +28,11 @@ class BootstrapSetup(BaseModel):
         if name == "":
             raise ValueError("First and last name cannot be empty or whitespace")
         return name
+
+    @field_validator("email")
+    @classmethod
+    def lowercase_email(cls, email: str) -> str:
+        return email.lower()
 
     @field_validator("password")
     @classmethod

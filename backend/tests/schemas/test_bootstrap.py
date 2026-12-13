@@ -53,6 +53,19 @@ def test_bootstrap_strips_person_name():
     assert bootstrap.last_name == "Nováková-Hrubá"
 
 
+def test_bootstrap_lowercases_email():
+    bootstrap = BootstrapSetup(
+        first_name="David",
+        last_name="Hrubý",
+        email="John.Doe@Example.com",
+        password="abcd12345efg",
+        organization_name="Org-name",
+        team_name="Team-name",
+        bootstrap_secret="qwertyuiopasdfghjklzxcvbnm1234567890"
+    )
+    assert bootstrap.email == "john.doe@example.com"
+
+
 @pytest.mark.parametrize("password", ["abcd 1234", "abcd1234\u20ac"])
 def test_bootstrap_rejects_invalid_password(password):
     with pytest.raises(ValidationError):
