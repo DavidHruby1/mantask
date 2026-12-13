@@ -8,7 +8,7 @@ A maintainer's starting path through the backend documentation.
 
 2. **[modules/auth-and-teams.md](modules/auth-and-teams.md)** — Learn how authentication works from both ends: the one-time bootstrap flow that creates the first user, teams, and config, and the ongoing login/logout/session lifecycle with hashed tokens and cookie-based transport. This also covers the user, team, and team-member data models that everything else depends on.
 
-3. **[modules/tasks.md](modules/tasks.md)** — Learn the task management domain: the `Task` model with its constraints and enum lifecycle, the `TaskService` business rules (IN_PROGRESS limits, sparse position ordering, access checks), and the `Task` repository query patterns.
+3. **[modules/tasks.md](modules/tasks.md)** — Learn the task management domain: the `Task` model with its constraints and enum lifecycle, the `TaskService` business rules (workflow moves, sparse position ordering, access checks), and the `Task` repository query patterns.
 
 ## Source Layout Reference
 
@@ -32,7 +32,7 @@ app/
         users.py         — User and user-session data access
         teams.py         — Team and team-member data access
         bootstraps.py    — AppConfig data access
-        tasks.py         — Task data access and team-scoped advisory locking
+        tasks.py         — Task data access and per-column advisory locking
     models/
         task.py          — Task ORM model with 8 check constraints
         user.py          — User ORM model
@@ -40,7 +40,7 @@ app/
         team.py          — Team ORM model
         team_member.py   — TeamMember ORM model
         app_config.py    — AppConfig singleton ORM model
-        enums.py         — TaskStatus, TaskPriority, TaskEffort, UserRole, TeamType
+        enums.py         — TaskStatus, TaskPriority, TaskEffort, TeamMemberRole, TeamType
     schemas/
         auth.py          — LoginInput, LoginResult
         bootstrap.py     — BootstrapSetup, BootstrapResult, BootstrapStatus

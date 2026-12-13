@@ -7,13 +7,11 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const TASK_TITLE_MAX = 255
 const TASK_DESCRIPTION_MAX = 32000
 
-export function usernameError(value: string): string {
-    const username = value.trim()
+export function personNameError(value: string, label: string): string {
+    const name = value.trim()
 
-    if (username === '') return 'Username is required'
-    if (/\s/.test(username)) return 'There can be no whitespace in username'
-    if (username.length < 3) return 'Username is too short'
-    if (username.length > 50) return 'Username is too long'
+    if (name === '') return `${label} is required`
+    if (name.length > 50) return `${label} is too long`
     return ''
 }
 
@@ -49,8 +47,7 @@ export function bootstrapSecretError(value: string): string {
     return ''
 }
 
-// Local today as YYYY-MM-DD; the sv-SE locale formats dates in ISO order,
-// so the result matches native date input values and compares as a string.
+// sv-SE formats as YYYY-MM-DD, matching date input values so they compare as strings.
 export function todayIsoDate(): string {
     return new Date().toLocaleDateString('sv-SE')
 }

@@ -10,7 +10,7 @@ import MarkdownField from '@/components/ui/MarkdownField.vue'
 import {
     X, Flag, ChartNoAxesColumn, BicepsFlexed, Layers, User, UserCheck, CalendarDays, CalendarCheck, ChevronRight,
 } from '@lucide/vue'
-import { TaskStatus, TaskPriority, TaskEffort } from '@/interfaces'
+import { TaskStatus, TaskPriority, TaskEffort, fullName } from '@/interfaces'
 import type { AllowedStatus, TaskCreate } from '@/interfaces'
 import {
     reviewDateError,
@@ -116,11 +116,13 @@ const members = computed(() => {
 })
 
 const assigneeName = computed(() => {
-    return members.value.find((member) => member.member_id === form.value.assigneeId)?.username
+    const assignee = members.value.find((member) => member.member_id === form.value.assigneeId)
+    return assignee ? fullName(assignee) : undefined
 })
 
 const reviewerName = computed(() => {
-    return members.value.find((member) => member.member_id === form.value.reviewerId)?.username
+    const reviewer = members.value.find((member) => member.member_id === form.value.reviewerId)
+    return reviewer ? fullName(reviewer) : undefined
 })
 
 
@@ -203,8 +205,7 @@ function onDocumentKeydown(event: KeyboardEvent): void {
     emit('close-add-task-modal')
 }
 
-// Animate the dialog between its collapsed and expanded size (FLIP: measure before and after, then tween).
-// The title and properties sections collapse with a CSS transition of the same duration and easing.
+// Animate the dialog size by measuring it before and after the change.
 watch(isDescriptionExpanded, async (expanded) => {
     const element = dialog.value
     if (!element || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -438,7 +439,7 @@ onUnmounted(() => {
                                         :class="member.member_id === form.assigneeId ? 'bg-surface-raised-hover' : ''"
                                         @click="form.assigneeId = member.member_id"
                                     >
-                                        {{ member.username }}
+                                        {{ fullName(member) }}
                                     </li>
                                 </DropdownMenu>
 
@@ -552,7 +553,7 @@ onUnmounted(() => {
                                             :class="member.member_id === form.reviewerId ? 'bg-surface-raised-hover' : ''"
                                             @click="form.reviewerId = member.member_id; clearError('reviewer')"
                                         >
-                                            {{ member.username }}
+                                            {{ fullName(member) }}
                                         </li>
                                     </DropdownMenu>
 

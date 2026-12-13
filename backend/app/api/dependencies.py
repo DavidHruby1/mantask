@@ -34,14 +34,12 @@ def get_current_session(
     response: Response,
     session_token: SessionTokenDep = None,
 ) -> UserSession:
-    """Authenticate activity and persist the renewed server and browser expiry."""
     if not session_token:
         raise NotAuthenticatedError()
 
     session, extended = session_auth_service.get_valid_session_by_token(db, session_token)
 
-    # in `get_valid_session_by_token`, expiry is extended only if older than one day and if so, extended is True
-    # therefore commit is made and cookie is set. This is to make the amount of commits lower
+    # Expiry is extended at most once a day, so most requests skip this commit.
     if extended:
         try:
             db.commit()

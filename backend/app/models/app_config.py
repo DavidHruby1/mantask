@@ -1,7 +1,6 @@
 from datetime import datetime
 
 from sqlalchemy import (
-    Integer,
     SmallInteger,
     DateTime,
     CheckConstraint,
@@ -18,7 +17,6 @@ class AppConfig(Base):
 
     __table_args__ = (
         CheckConstraint("id = 1", name="app_config_singleton"),
-        CheckConstraint("in_progress_limit > 0", name="app_config_in_progress_limit"),
         CheckConstraint("btrim(organization_name) <> ''", name="app_config_name_not_blank"),
     )
 
@@ -32,9 +30,4 @@ class AppConfig(Base):
         DateTime(timezone=True), 
         nullable=False, 
         server_default=text("now()")
-    )
-    in_progress_limit: Mapped[int] = mapped_column(
-        Integer, 
-        nullable=False,
-        server_default=text("2")
     )

@@ -1,7 +1,6 @@
 import { ref } from 'vue'
 
-// Holds a form's field errors in one place; rules only return messages, this is the
-// single owner that stores them. Field names are inferred from the rules object.
+// Rules return messages; this stores them. Field names come from the rules object.
 export function useFormErrors<Field extends string>(rules: Record<Field, () => string>) {
     const errors = ref<Partial<Record<Field, string>>>({})
 

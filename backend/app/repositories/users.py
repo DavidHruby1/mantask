@@ -9,14 +9,14 @@ from backend.app.models.user_session import UserSession
 
 def create_user(
     db: Session,
-    username: str,
-    username_normalized: str,
+    first_name: str,
+    last_name: str,
     email: str,
     password_hash: str,
 ) -> User:
     user = User(
-        username=username,
-        username_normalized=username_normalized,
+        first_name=first_name,
+        last_name=last_name,
         email=email,
         password_hash=password_hash,
     )

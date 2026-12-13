@@ -173,16 +173,6 @@ as Tiptap, Milkdown, and md-editor-v3 are out of scope.
 Later candidates, not part of the first version: a Write / Preview switch in edit mode,
 toggling checklist items directly in view mode, and unsaved-draft protection.
 
-### Work-In-Progress
-
-WIP counts In progress Tasks per assignee. Teams configure one shared limit:
-
-- `Warn` displays overload but permits the move.
-- `Enforce` blocks the move unless an authorized override includes a reason.
-
-WIP is a coordination policy, not an employee score. Review waiting is tracked
-separately because Review can become the bottleneck.
-
 ### Layers
 
 Layers belong to one Workspace and organize its existing Tasks without separate boards.
@@ -400,7 +390,7 @@ Later users join by invitation; public registration remains disabled.
 ## 14. Delivery Direction
 
 1. **Core:** bootstrap, Teams, private Workspace, Kanban, Tasks, real Layer identities,
-    multi-Layer membership, shallow hierarchy, filtering, WIP, and Review.
+    multi-Layer membership, shallow hierarchy, filtering, and Review.
 2. **Coordination:** Review Feedback, Inbox, Task Ping, Blocker Handshake, and Worklog.
 3. **Planning:** Milestone Mode and progress first; Task dependency controls before
     their graph view; Scratchpad planning and Task conversion. No scheduling engine.

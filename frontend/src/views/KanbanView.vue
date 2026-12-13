@@ -3,7 +3,7 @@ import { ref, computed, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { tasksStore } from '@/stores/tasks'
 import { useTeamsStore } from '@/stores/teams'
-import { TaskStatus, TaskPriority } from '@/interfaces'
+import { TaskStatus } from '@/interfaces'
 import TaskCard from '@/components/TaskCard.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import {
@@ -41,13 +41,6 @@ const statusColumns: Array<{ status: TaskStatus; label: string }> = [
     { status: TaskStatus.DONE, label: 'Done' },
 ] as const
 
-const priorityRank: Record<TaskPriority, number> = {
-    [TaskPriority.LOW]: 1,
-    [TaskPriority.MEDIUM]: 2,
-    [TaskPriority.HIGH]: 3,
-    [TaskPriority.URGENT]: 4,
-} as const
-
 const sortOptions: Array<{ value: SortKey; label: string }> = [
     { value: 'manual', label: 'Manual' },
     { value: 'priority', label: 'Priority' },
@@ -57,7 +50,6 @@ const sortOptions: Array<{ value: SortKey; label: string }> = [
     { value: 'review_date', label: 'Review date' },
 ] as const
 
-// When the component is mounted, try to restore sorting from local storage
 try {
     const savedSortKey = localStorage.getItem(SORT_STORAGE_KEY)
     sortKey.value = sortOptions.find(option => option.value === savedSortKey)?.value ?? 'manual'
@@ -66,7 +58,6 @@ try {
     console.warn('Could not restore Kanban sorting:', error)
 }
 
-// Watches for changes in sortKey and isSortAscending and saves them to local storage on change
 watch([sortKey, isSortAscending], ([key, ascending]) => {
     try {
         localStorage.setItem(SORT_STORAGE_KEY, key)
@@ -76,9 +67,8 @@ watch([sortKey, isSortAscending], ([key, ascending]) => {
     }
 })
 
-// Used for sorting
 const tasksToRender = computed<TaskRead[]>(() => {
-    // Returning [...tasks.value] to avoid mutating the original array
+    // Copy first so sort() does not mutate the store array.
     const query = searchQuery.value.trim()
     return [...tasks.value]
         .filter(task => {
@@ -102,8 +92,8 @@ const tasksToRender = computed<TaskRead[]>(() => {
                         return 0
                     }
                     return isSortAscending.value
-                        ? priorityRank[a.priority] - priorityRank[b.priority]
-                        : priorityRank[b.priority] - priorityRank[a.priority]
+                        ? a.priority - b.priority
+                        : b.priority - a.priority
 
                 case 'effort':
                     if (a.effort == null || b.effort == null) {

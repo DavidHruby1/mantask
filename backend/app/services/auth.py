@@ -65,7 +65,7 @@ class SessionAuthService:
     def get_valid_session_by_token(
         self, db: Session, session_token: str
     ) -> Tuple[UserSession, bool]:
-        """Validate a session and extend its expiry; the caller persists the change."""
+        """Return (session, extended). The caller must commit when extended is True."""
         session_token_hash = hash_session_token(session_token)
         user_session = get_user_session_by_token_hash(db, session_token_hash)
         now = datetime.now(timezone.utc)
@@ -99,7 +99,6 @@ class SessionAuthService:
         return True
 
     def _is_valid_session(self, session: UserSession, now: datetime) -> bool:
-        """Accept only unrevoked sessions whose expiration is still in the future."""
         if session.revoked_at:
             return False
         if session.expires_at <= now:

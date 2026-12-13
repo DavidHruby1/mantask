@@ -28,9 +28,9 @@ This backend is a FastAPI application centered on a single `/api` router tree, a
 
 `app/core/db.py` builds the SQLAlchemy engine with `pool_pre_ping=True`, `pool_size=10`, and `max_overflow=20`, and enables SQL echo when `settings.DEBUG` is true. `SessionLocal` is configured with `autoflush=False`, `autocommit=False`, and `expire_on_commit=False`. `get_db()` is the FastAPI dependency generator: it yields a session, then always closes it in `finally`.
 
-Task movement illustrates endpoint-owned transaction completion: the authenticated move endpoint calls the task service, commits once, refreshes the result, and rolls back before translating any database failure. Creation and movement acquire the same transaction-scoped PostgreSQL advisory lock keyed by a fixed repository namespace and `team_id` before capacity or position reads; movement refreshes its previously access-checked task after acquiring the lock and before using mutable status or position. Endpoint commit/rollback releases the lock automatically, and unrelated teams use different lock keys.
+Task movement illustrates endpoint-owned transaction completion: the authenticated move endpoint calls the task service, commits once, refreshes the result, and rolls back before translating any database failure. Creation and movement acquire a transaction-scoped PostgreSQL advisory lock for the destination column, keyed by a fixed repository namespace plus the column number and by `team_id`, before position reads; movement first re-reads its previously access-checked task with a row lock. Endpoint commit/rollback releases the lock automatically, and other columns and other teams use different lock keys.
 
-The service owns the fixed `TaskStatus` workflow order (including `BACKLOG`), lifecycle re-entry timestamps, capacity, counters, and sparse-position policy; task repositories own the shared lock, scoped neighbor reads, and destination normalization. Self-anchor is a post-lock/post-refresh `200` no-op, and existing-adjacency same-column requests are intentional no-ops. Invalid transitions and anchors are client-input `400` errors, while capacity/position exhaustion and commit collisions are `409`. Ordinary task writes keep position uniqueness immediate. Only destination rebalance executes `SET CONSTRAINTS uq_task_team_status_position DEFERRED`, within the same transaction as status, lifecycle, counters, and final position; positivity and every other constraint remain immediate. A commit-time `IntegrityError` is a safety net rather than an allocation mechanism.
+The service owns the fixed `TaskStatus` workflow order (including `BACKLOG`), lifecycle re-entry timestamps, counters, and sparse-position policy; task repositories own the shared lock, scoped neighbor reads, and destination normalization. Self-anchor is a post-lock/post-refresh `200` no-op, and existing-adjacency same-column requests are intentional no-ops. Invalid transitions and anchors are client-input `400` errors, while position exhaustion and commit collisions are `409`. Ordinary task writes keep position uniqueness immediate. Only destination rebalance executes `SET CONSTRAINTS uq_task_team_status_position DEFERRED`, within the same transaction as status, lifecycle, counters, and final position; positivity and every other constraint remain immediate. A commit-time `IntegrityError` is a safety net rather than an allocation mechanism.
 
 ### Request dependencies and current session lookup
 
@@ -42,7 +42,7 @@ The service owns the fixed `TaskStatus` workflow order (including `BACKLOG`), li
 
 ### Migrations
 
-`alembic/env.py` points Alembic at `settings.DATABASE_URL`, imports model metadata from `Base.metadata`, and defines a custom `render_item()` hook so `IntEnumType` values are rendered correctly during autogeneration. It uses the standard offline and online Alembic runners. The initial migration creates `app_config`, `app_users`, `teams`, `user_sessions`, `team_members`, and `tasks`. The task ordering upgrade is split in two for PostgreSQL 11: an autocommit revision adds `BACKLOG` to the native enum, then a transactional revision changes the creation default and normalizes each team/status column to gaps of `1000` without changing its `(position, id)` visible order. The final `(team_id, status, position)` constraint is deferrable for explicit rebalancing transactions but remains immediate by default for ordinary writes.
+`alembic/env.py` points Alembic at `settings.DATABASE_URL` and imports model metadata from `Base.metadata`. It uses the standard offline and online Alembic runners. The initial migration creates `app_config`, `app_users`, `teams`, `user_sessions`, `team_members`, and `tasks`. The task ordering upgrade is split in two for PostgreSQL 11: an autocommit revision adds `BACKLOG` to the native enum, then a transactional revision changes the creation default and normalizes each team/status column to gaps of `1000` without changing its `(position, id)` visible order. The final `(team_id, status, position)` constraint is deferrable for explicit rebalancing transactions but remains immediate by default for ordinary writes.
 
 ## Data Flow
 
@@ -57,7 +57,6 @@ The service owns the fixed `TaskStatus` workflow order (including `BACKLOG`), li
 - `pydantic-settings` for environment-backed configuration.
 - SQLAlchemy engine/session machinery and Alembic context.
 - `settings.SESSION_COOKIE_NAME` and `settings.SESSION_EXPIRE_DAYS` for the session-cookie contract.
-- `IntEnumType` custom rendering in Alembic.
 - ORM metadata imported into `alembic/env.py` so autogeneration sees the model graph.
 
 ## Known Risks
@@ -67,8 +66,8 @@ The service owns the fixed `TaskStatus` workflow order (including `BACKLOG`), li
 - CORS is restricted to `http://localhost:5173` in the current app setup.
 - Auth failure paths are split between `NotAuthenticatedError` for a missing cookie and `InvalidSessionError` for an invalid, expired, or revoked session.
 - `SESSION_COOKIE_NAME` is part of the request contract because the dependency reads that cookie name directly.
-- Task movement relies on existing membership rather than role-based policy and does not lock whole columns. Count-based `IN_PROGRESS` enforcement is serialized by the shared team advisory lock.
-- Advisory-lock correctness is cooperative: future task position and capacity writers must call the repository lock helper before relevant reads.
+- Task movement relies on existing membership rather than role-based policy and locks only the destination column and the moved task.
+- Advisory-lock correctness is cooperative: future task position writers must call the repository lock helper before relevant reads.
 - Movement conflicts require clients to refetch authoritative board state; the backend does not retry automatically.
 
 ## Sources
@@ -78,7 +77,7 @@ The service owns the fixed `TaskStatus` workflow order (including `BACKLOG`), li
 - `app/core/db.py`: engine/session configuration and DB dependency generator.
 - `app/api/dependencies.py`: DB/session dependency chain and cookie lookup.
 - `app/error.py`: `AppError` base class and concrete subclasses.
-- `alembic/env.py`: Alembic configuration, metadata wiring, and `IntEnumType` rendering.
+- `alembic/env.py`: Alembic configuration and metadata wiring.
 - `alembic/versions/83e5ec226cc6_initial_migration.py`: initial schema shape.
 - `alembic/versions/69b849fd1043_.py`: task unique constraint added after the initial migration.
 - `alembic/versions/2d4c6e8f0a1b_add_backlog_task_status.py`: PostgreSQL enum addition and guarded removal.

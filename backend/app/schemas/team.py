@@ -8,7 +8,7 @@ from pydantic import (
     field_validator,
 )
 
-from backend.app.models.enums import TeamType, UserRole
+from backend.app.models.enums import TeamType, TeamMemberRole
 
 
 NAME_REGEX = re.compile(r"^[\w\-:,. ]+$")
@@ -56,6 +56,7 @@ class TeamRead(BaseModel):
 class TeamMemberRead(BaseModel):
     member_id: int
     user_id: int
-    username: str
+    first_name: str
+    last_name: str
     email: str
-    role: UserRole
+    role: TeamMemberRole

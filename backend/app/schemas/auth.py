@@ -3,6 +3,7 @@ from pydantic import (
     BaseModel,
     EmailStr,
     Field,
+    field_validator,
 )
 
 
@@ -12,7 +13,12 @@ PASSWORD_REGEX = re.compile(r'^[A-Za-z0-9\-_:!@#$%^&*()\[\]{};<>?/\\|~\."+\',`=]
 class LoginInput(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=8, max_length=128)
-    
+
+    @field_validator("email")
+    @classmethod
+    def lowercase_email(cls, email: str) -> str:
+        return email.lower()
+
 
 class LoginResult(BaseModel):
     authenticated: bool
@@ -21,19 +27,23 @@ class LoginResult(BaseModel):
 '''
 class RegisterInput(BaseModel):
     email: EmailStr
-    username: str = Field(..., min_length=3, max_length=50)
+    first_name: str = Field(..., min_length=1, max_length=50)
+    last_name: str = Field(..., min_length=1, max_length=50)
     password: str = Field(..., min_length=8, max_length=128)
     password_confirmation: str = Field(..., min_length=8, max_length=128)
 
-    @field_validator("username")
+    @field_validator("email")
     @classmethod
-    def validate_username(cls, username: str) -> str:
-        username = username.strip()
-        if username == "":
-            raise ValueError("Username cannot be empty or whitespace")
-        if any(char.isspace() for char in username):
-            raise ValueError("There can be no whitespace in username")
-        return username
+    def lowercase_email(cls, email: str) -> str:
+        return email.lower()
+
+    @field_validator("first_name", "last_name")
+    @classmethod
+    def validate_person_name(cls, name: str) -> str:
+        name = name.strip()
+        if name == "":
+            raise ValueError("First and last name cannot be empty or whitespace")
+        return name
 
     @field_validator("password")
     @classmethod

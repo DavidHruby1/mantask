@@ -7,7 +7,8 @@ class UserRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    username: str
+    first_name: str
+    last_name: str
     email: str
     is_active: bool
     profile_picture_path: str | None

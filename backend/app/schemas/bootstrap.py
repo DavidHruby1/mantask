@@ -13,22 +13,26 @@ NAME_REGEX = re.compile(r"^[\w\-:,. ]+$")
 
 
 class BootstrapSetup(BaseModel):
-    username: str = Field(..., min_length=3, max_length=50)
-    email: EmailStr # No need to normalize, EmailStr already strips and lowercases
+    first_name: str = Field(..., min_length=1, max_length=50)
+    last_name: str = Field(..., min_length=1, max_length=50)
+    email: EmailStr
     password: str = Field(..., min_length=8, max_length=128)
     organization_name: str = Field(..., min_length=1, max_length=100)
     team_name: str = Field(..., min_length=1, max_length=100)
     bootstrap_secret: str = Field(..., min_length=32, max_length=256)
 
-    @field_validator("username")
+    @field_validator("first_name", "last_name")
     @classmethod
-    def validate_username(cls, username: str) -> str:
-        username = username.strip()
-        if username == "":
-            raise ValueError("Username cannot be empty or whitespace")
-        if any(char.isspace() for char in username):
-            raise ValueError("There can be no whitespace in username")
-        return username
+    def validate_person_name(cls, name: str) -> str:
+        name = name.strip()
+        if name == "":
+            raise ValueError("First and last name cannot be empty or whitespace")
+        return name
+
+    @field_validator("email")
+    @classmethod
+    def lowercase_email(cls, email: str) -> str:
+        return email.lower()
 
     @field_validator("password")
     @classmethod

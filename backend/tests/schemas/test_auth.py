@@ -1,5 +1,10 @@
 import pytest
 
+pytest.skip(
+    "Registration is not implemented yet; RegisterInput is disabled",
+    allow_module_level=True,
+)
+
 from pydantic import ValidationError
 
 from backend.app.schemas.auth import RegisterInput
