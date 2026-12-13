@@ -169,8 +169,8 @@ class TaskService:
         due_date = updates.get("due_date", task.due_date)
         if not should_review and review_date is not None:
             raise ApiConflictError("Task with no review cannot have a review date")
-        if review_date is not None and due_date is not None and review_date < due_date:
-            raise ApiConflictError("Review date cannot be before due date")
+        if review_date is not None and due_date is not None and review_date > due_date:
+            raise ApiConflictError("Review date cannot be after due date")
         if task.status == TaskStatus.REVIEW and not should_review:
             raise ApiConflictError("A task in REVIEW must remain reviewable")
         if should_review and reviewer_member_id is None:

@@ -72,12 +72,12 @@ export function taskDateError(value: string | null, label: string): string {
     return value && value < todayIsoDate() ? `${label} cannot be in the past` : ''
 }
 
-// Review date must not be in the past nor before the due date; empty values are skipped.
+// Review date must not be in the past nor after the due date; empty values are skipped.
 export function reviewDateError(reviewDate: string | null, dueDate: string | null): string {
     const pastError = taskDateError(reviewDate, 'Review date')
     if (pastError) return pastError
-    if (reviewDate && dueDate && reviewDate < dueDate)
-        return 'Review date cannot be before due date'
+    if (reviewDate && dueDate && reviewDate > dueDate)
+        return 'Review date cannot be after due date'
     return ''
 }
 

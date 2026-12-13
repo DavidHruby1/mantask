@@ -182,15 +182,15 @@ def test_task_create_validates_review_rules():
     )
 
 
-def test_task_create_rejects_review_date_before_due_date():
-    with pytest.raises(ValidationError, match="Review date cannot be before due date"):
+def test_task_create_rejects_review_date_after_due_date():
+    with pytest.raises(ValidationError, match="Review date cannot be after due date"):
         TaskCreate(
             team_id=20,
             title="Add task tests",
             should_review=True,
             reviewer_member_id=1,
-            due_date=date.today() + timedelta(days=2),
-            review_date=date.today() + timedelta(days=1),
+            due_date=date.today() + timedelta(days=1),
+            review_date=date.today() + timedelta(days=2),
         )
 
     TaskCreate(

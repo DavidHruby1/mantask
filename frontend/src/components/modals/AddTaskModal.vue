@@ -123,11 +123,6 @@ const reviewerName = computed(() => {
     return members.value.find((member) => member.member_id === form.value.reviewerId)?.username
 })
 
-// Review cannot be before the due date, so the picker starts at whichever is later
-const reviewDateMin = computed(() => {
-    const today = todayIsoDate()
-    return form.value.dueDate && form.value.dueDate > today ? form.value.dueDate : today
-})
 
 const propertyErrors = computed(() => {
     const { reviewer, dueDate, reviewDate } = formErrors.value
@@ -580,7 +575,8 @@ onUnmounted(() => {
                                                 v-model="form.reviewDate"
                                                 type="date"
                                                 @change="clearError('reviewDate')"
-                                                :min="reviewDateMin"
+                                                :min="todayIsoDate()"
+                                                :max="form.dueDate ?? undefined"
                                                 aria-label="Review date"
                                                 class="w-full bg-transparent text-foreground-primary scheme-dark outline-none"
                                             />

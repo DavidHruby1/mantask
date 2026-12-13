@@ -4,6 +4,7 @@ import { storeToRefs } from 'pinia'
 import { tasksStore } from '@/stores/tasks'
 import { useTeamsStore } from '@/stores/teams'
 import { TaskStatus, TaskPriority } from '@/interfaces'
+import TaskCard from '@/components/TaskCard.vue'
 import DropdownMenu from '@/components/ui/DropdownMenu.vue'
 import {
     CirclePlus,
@@ -152,6 +153,7 @@ watch(selectedTeamId, async (teamId) => {
     taskStore.reset()
     if (teamId === null) return
 
+    teamsStore.loadMembers(teamId)
     await taskStore.getTasks(teamId)
 }, { immediate: true })
 
@@ -254,12 +256,17 @@ watch(selectedTeamId, async (teamId) => {
         <div class="kanban">
             <div
                 v-for="column in statusColumns" :key="column.status"
-                class="bg-column-gradient rounded-lg p-2"
+                class="overflow-y-auto bg-column-gradient rounded-lg flex flex-col gap-2 px-2 pb-2"
             >
-                <div class="flex justify-between items-center px-1">
+                <div
+                    class="bg-surface-column sticky top-0 z-10 flex justify-between items-center px-2 pt-3 pb-3
+                        after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-5
+                        after:bg-linear-to-b after:from-surface-column after:via-surface-column/30 after:via-40% after:to-transparent"
+                >
                     <span class="text-lg">{{ column.label }}</span>
 
                     <div class="flex gap-2">
+                        <span>{{ tasks.filter(task => task.status === column.status).length }}</span>
                         <button
                             v-if="isAllowedTaskStatus(column.status)"
                             type="button"
@@ -288,7 +295,7 @@ watch(selectedTeamId, async (teamId) => {
 
                 <template v-for="task in tasksToRender" :key="task.id">
                     <div v-if="task.status === column.status">
-                        <span>{{ task.title }}</span>
+                        <TaskCard :task="task"/>
                     </div>
                 </template>
             </div>
@@ -309,5 +316,6 @@ watch(selectedTeamId, async (teamId) => {
 
 .kanban > div {
     flex: 0 0 clamp(240px, 28vw, 340px);
+    min-width: 0;
 }
 </style>

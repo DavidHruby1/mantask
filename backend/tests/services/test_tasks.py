@@ -769,12 +769,12 @@ def test_update_task_rejects_review_date_without_review(monkeypatch):
 @pytest.mark.parametrize(
     ("stored", "payload"),
     [
-        ({"review_date": None, "due_date": None}, {"review_date": date(2099, 1, 1), "due_date": date(2099, 1, 2)}),
-        ({"review_date": date(2099, 1, 1), "due_date": None}, {"due_date": date(2099, 1, 2)}),
-        ({"review_date": None, "due_date": date(2099, 1, 2)}, {"review_date": date(2099, 1, 1)}),
+        ({"review_date": None, "due_date": None}, {"review_date": date(2099, 1, 2), "due_date": date(2099, 1, 1)}),
+        ({"review_date": date(2099, 1, 2), "due_date": None}, {"due_date": date(2099, 1, 1)}),
+        ({"review_date": None, "due_date": date(2099, 1, 1)}, {"review_date": date(2099, 1, 2)}),
     ],
 )
-def test_update_task_rejects_review_date_before_due_date(monkeypatch, stored, payload):
+def test_update_task_rejects_review_date_after_due_date(monkeypatch, stored, payload):
     db = Mock(spec=Session)
     update_task = Mock()
     task = SimpleNamespace(
@@ -786,7 +786,7 @@ def test_update_task_rejects_review_date_before_due_date(monkeypatch, stored, pa
     )
     monkeypatch.setattr(tasks_service, "update_task_repository", update_task)
 
-    with pytest.raises(ApiConflictError, match="Review date cannot be before due date"):
+    with pytest.raises(ApiConflictError, match="Review date cannot be after due date"):
         TaskService().update_task(db, task, TaskUpdate(**payload))
 
     update_task.assert_not_called()
@@ -820,11 +820,11 @@ def test_update_task_accepts_unchanged_past_date(monkeypatch):
         status=TaskStatus.BACKLOG,
         reviewer_member_id=60,
         should_review=True,
-        review_date=date(2000, 1, 2),
-        due_date=date(2000, 1, 1),
+        review_date=date(2000, 1, 1),
+        due_date=date(2000, 1, 2),
     )
     monkeypatch.setattr(tasks_service, "update_task_repository", update_task)
-    payload = {"title": "Renamed", "due_date": date(2000, 1, 1), "review_date": date(2000, 1, 2)}
+    payload = {"title": "Renamed", "due_date": date(2000, 1, 2), "review_date": date(2000, 1, 1)}
 
     TaskService().update_task(db, task, TaskUpdate(**payload))
 

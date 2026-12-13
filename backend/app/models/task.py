@@ -61,8 +61,8 @@ class Task(Base):
             name="should_review_must_have_reviewer",
         ),
         CheckConstraint(
-            "review_date IS NULL OR due_date IS NULL OR review_date >= due_date",
-            name="task_review_date_not_before_due_date",
+            "review_date IS NULL OR due_date IS NULL OR review_date <= due_date",
+            name="task_review_date_not_after_due_date",
         ),
     )
 
