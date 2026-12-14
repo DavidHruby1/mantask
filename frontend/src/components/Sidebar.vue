@@ -125,21 +125,20 @@ async function logout() {
         </button>
 
         <DropdownMenu
-            :text="selectedTeamName"
-            :icon-only="collapsed"
             :hide-chevron="isTeamChevronHidden"
-            :icon="Users"
-            :icon-size="24"
-            :icon-stroke-width="1.5"
             :disabled="props.teamSelectorDisabled"
-            text-color="var(--color-foreground-primary)"
-            icon-color="var(--color-foreground-primary)"
             class="
                 w-full mt-2 rounded-lg py-1.5 px-2 text-foreground-primary
                 hover:bg-accent focus-visible:bg-accent
             "
             open-class="bg-accent"
         >
+            <template #trigger>
+                <Users :size="24" :stroke-width="1.5" class="shrink-0" aria-hidden="true" />
+                <span :class="collapsed ? 'sr-only' : 'min-w-0 truncate'">
+                    {{ selectedTeamName }}
+                </span>
+            </template>
             <li
                 v-for="team in activeTeams"
                 :key="team.id"

@@ -360,16 +360,21 @@ onUnmounted(() => {
                         >
                             <div class="flex flex-wrap items-center gap-2">
                                 <DropdownMenu
-                                    :text="selectedStatus.label"
-                                    :icon="ChartNoAxesColumn"
-                                    :icon-size="ICON_SIZE"
-                                    :icon-stroke-width="ICON_STROKE"
                                     :hide-chevron="true"
-                                    :text-color="selectedStatus.color"
-                                    :icon-color="selectedStatus.color"
                                     variant="chip"
                                     open-class="bg-surface-raised-hover"
                                 >
+                                    <template #trigger>
+                                        <ChartNoAxesColumn
+                                            :size="ICON_SIZE"
+                                            :stroke-width="ICON_STROKE"
+                                            :color="selectedStatus.color"
+                                            aria-hidden="true"
+                                        />
+                                        <span class="min-w-0 truncate" :style="{ color: selectedStatus.color }">
+                                            {{ selectedStatus.label }}
+                                        </span>
+                                    </template>
                                     <li
                                         v-for="option in statusOptions"
                                         :key="option.value"
@@ -388,16 +393,21 @@ onUnmounted(() => {
                                 </DropdownMenu>
 
                                 <DropdownMenu
-                                    :text="selectedPriority.label"
-                                    :icon="Flag"
-                                    :icon-size="ICON_SIZE"
-                                    :icon-stroke-width="ICON_STROKE"
                                     :hide-chevron="true"
-                                    :text-color="selectedPriority.color"
-                                    :icon-color="selectedPriority.color"
                                     variant="chip"
                                     open-class="bg-surface-raised-hover"
                                 >
+                                    <template #trigger>
+                                        <Flag
+                                            :size="ICON_SIZE"
+                                            :stroke-width="ICON_STROKE"
+                                            :color="selectedPriority.color"
+                                            aria-hidden="true"
+                                        />
+                                        <span class="min-w-0 truncate" :style="{ color: selectedPriority.color }">
+                                            {{ selectedPriority.label }}
+                                        </span>
+                                    </template>
                                     <li
                                         v-for="option in priorityOptions"
                                         :key="option.label"
@@ -416,17 +426,22 @@ onUnmounted(() => {
                                 </DropdownMenu>
 
                                 <DropdownMenu
-                                    :text="assigneeName ?? 'Assignee'"
                                     title="Assignee"
-                                    :icon="User"
-                                    :icon-size="ICON_SIZE"
-                                    :icon-stroke-width="ICON_STROKE"
                                     :hide-chevron="true"
-                                    :text-color="assigneeName ? primaryColor : mutedColor"
-                                    :icon-color="assigneeName ? primaryColor : mutedColor"
                                     variant="chip"
                                     open-class="bg-surface-raised-hover"
                                 >
+                                    <template #trigger>
+                                        <User
+                                            :size="ICON_SIZE"
+                                            :stroke-width="ICON_STROKE"
+                                            :color="assigneeName ? primaryColor : mutedColor"
+                                            aria-hidden="true"
+                                        />
+                                        <span class="min-w-0 truncate" :style="{ color: assigneeName ? primaryColor : mutedColor }">
+                                            {{ assigneeName ?? 'Assignee' }}
+                                        </span>
+                                    </template>
                                     <li
                                         :class="form.assigneeId === null ? 'bg-surface-raised-hover' : ''"
                                         @click="form.assigneeId = null"
@@ -445,18 +460,23 @@ onUnmounted(() => {
 
                                 <!-- Native picker for now, custom date picker comes later -->
                                 <DropdownMenu
-                                    :text="form.dueDate || 'Due date'"
                                     title="Due date"
-                                    :icon="CalendarDays"
-                                    :icon-size="ICON_SIZE"
-                                    :icon-stroke-width="ICON_STROKE"
                                     :hide-chevron="true"
                                     :hide-on-click="false"
-                                    :text-color="form.dueDate ? primaryColor : mutedColor"
-                                    :icon-color="form.dueDate ? primaryColor : mutedColor"
                                     variant="chip"
                                     open-class="bg-surface-raised-hover"
                                 >
+                                    <template #trigger>
+                                        <CalendarDays
+                                            :size="ICON_SIZE"
+                                            :stroke-width="ICON_STROKE"
+                                            :color="form.dueDate ? primaryColor : mutedColor"
+                                            aria-hidden="true"
+                                        />
+                                        <span class="min-w-0 truncate" :style="{ color: form.dueDate ? primaryColor : mutedColor }">
+                                            {{ form.dueDate || 'Due date' }}
+                                        </span>
+                                    </template>
                                     <li>
                                         <input
                                             v-model="form.dueDate"
@@ -470,16 +490,21 @@ onUnmounted(() => {
                                 </DropdownMenu>
 
                                 <DropdownMenu
-                                    :text="selectedEffort.label"
-                                    :icon="BicepsFlexed"
-                                    :icon-size="ICON_SIZE"
-                                    :icon-stroke-width="ICON_STROKE"
                                     :hide-chevron="true"
-                                    :text-color="selectedEffort.color"
-                                    :icon-color="selectedEffort.color"
                                     variant="chip"
                                     open-class="bg-surface-raised-hover"
                                 >
+                                    <template #trigger>
+                                        <BicepsFlexed
+                                            :size="ICON_SIZE"
+                                            :stroke-width="ICON_STROKE"
+                                            :color="selectedEffort.color"
+                                            aria-hidden="true"
+                                        />
+                                        <span class="min-w-0 truncate" :style="{ color: selectedEffort.color }">
+                                            {{ selectedEffort.label }}
+                                        </span>
+                                    </template>
                                     <li
                                         v-for="option in effortOptions"
                                         :key="option.label"
@@ -499,17 +524,20 @@ onUnmounted(() => {
 
                                 <!-- Layers (placeholder, not implemented yet) -->
                                 <DropdownMenu
-                                    text="Layers"
-                                    :icon="Layers"
-                                    :icon-size="ICON_SIZE"
-                                    :icon-stroke-width="ICON_STROKE"
-                                    :icon-color="mutedColor"
-                                    :icon-only="true"
                                     class="h-9"
                                     :hide-chevron="true"
                                     variant="chip"
                                     open-class="bg-surface-raised-hover"
                                 >
+                                    <template #trigger>
+                                        <Layers
+                                            :size="ICON_SIZE"
+                                            :stroke-width="ICON_STROKE"
+                                            :color="mutedColor"
+                                            aria-hidden="true"
+                                        />
+                                        <span class="sr-only">Layers</span>
+                                    </template>
                                     <!--
                                     New layer table needed. Will be applied later, now hardcoded
                                     -->
@@ -530,17 +558,22 @@ onUnmounted(() => {
 
                                 <template v-if="form.shouldReview">
                                     <DropdownMenu
-                                        :text="reviewerName ?? 'Reviewer'"
                                         title="Reviewer"
-                                        :icon="UserCheck"
-                                        :icon-size="ICON_SIZE"
-                                        :icon-stroke-width="ICON_STROKE"
                                         :hide-chevron="true"
-                                        :text-color="reviewerName ? primaryColor : mutedColor"
-                                        :icon-color="reviewerName ? primaryColor : mutedColor"
                                         variant="chip"
                                         open-class="bg-surface-raised-hover"
                                     >
+                                        <template #trigger>
+                                            <UserCheck
+                                                :size="ICON_SIZE"
+                                                :stroke-width="ICON_STROKE"
+                                                :color="reviewerName ? primaryColor : mutedColor"
+                                                aria-hidden="true"
+                                            />
+                                            <span class="min-w-0 truncate" :style="{ color: reviewerName ? primaryColor : mutedColor }">
+                                                {{ reviewerName ?? 'Reviewer' }}
+                                            </span>
+                                        </template>
                                         <li
                                             :class="form.reviewerId === null ? 'bg-surface-raised-hover' : ''"
                                             @click="form.reviewerId = null"
@@ -559,18 +592,23 @@ onUnmounted(() => {
 
                                     <!-- Native picker for now, custom date picker comes later -->
                                     <DropdownMenu
-                                        :text="form.reviewDate || 'Review date'"
                                         title="Review date"
-                                        :icon="CalendarCheck"
-                                        :icon-size="ICON_SIZE"
-                                        :icon-stroke-width="ICON_STROKE"
                                         :hide-chevron="true"
                                         :hide-on-click="false"
-                                        :text-color="form.reviewDate ? primaryColor : mutedColor"
-                                        :icon-color="form.reviewDate ? primaryColor : mutedColor"
                                         variant="chip"
                                         open-class="bg-surface-raised-hover"
                                     >
+                                        <template #trigger>
+                                            <CalendarCheck
+                                                :size="ICON_SIZE"
+                                                :stroke-width="ICON_STROKE"
+                                                :color="form.reviewDate ? primaryColor : mutedColor"
+                                                aria-hidden="true"
+                                            />
+                                            <span class="min-w-0 truncate" :style="{ color: form.reviewDate ? primaryColor : mutedColor }">
+                                                {{ form.reviewDate || 'Review date' }}
+                                            </span>
+                                        </template>
                                         <li>
                                             <input
                                                 v-model="form.reviewDate"

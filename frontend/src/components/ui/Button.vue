@@ -67,10 +67,7 @@ const props = withDefaults(defineProps<ButtonProps>(), {
     <button
         :class="
             cn(
-                buttonVariants({
-                    variant: props.variant,
-                    size: props.size,
-                }),
+                buttonVariants({ variant: props.variant, size: props.size }),
                 props.class,
             )
         "

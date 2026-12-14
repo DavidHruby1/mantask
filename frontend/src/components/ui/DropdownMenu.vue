@@ -1,7 +1,7 @@
 <script lang="ts">
 import { cva, type VariantProps } from 'class-variance-authority'
 
-export const dropdownTriggerVariants = cva('flex cursor-pointer items-center', {
+export const dropdownMenuVariants = cva('flex cursor-pointer items-center', {
     variants: {
         variant: {
             plain: 'gap-3',
@@ -16,132 +16,187 @@ export const dropdownTriggerVariants = cva('flex cursor-pointer items-center', {
     },
 })
 
-export const dropdownPanelVariants = cva(
-    [
-        'absolute z-50 min-w-full max-w-[calc(100vw-2rem)] max-h-70 overflow-y-auto p-1',
-        'rounded-lg border border-border-default bg-surface-raised shadow-lg shadow-black/25',
-        'text-base text-foreground-primary',
-        '[&_li]:rounded-md [&_li]:px-2 [&_li]:py-1.5 [&_li]:wrap-break-word',
-        '[&_li:hover]:bg-surface-raised-hover [&_li:focus-within]:bg-surface-raised-hover',
-    ],
-    {
-        variants: {
-            layout: {
-                list: 'w-max',
-                columns: 'w-96',
-            },
-        },
-        defaultVariants: {
-            layout: 'list',
-        },
-    },
-)
-
-export type DropdownTriggerVariants = VariantProps<typeof dropdownTriggerVariants>
-export type DropdownPanelVariants = VariantProps<typeof dropdownPanelVariants>
+export type DropdownMenuVariants = VariantProps<typeof dropdownMenuVariants>
 </script>
 
 <script setup lang="ts">
-import { cn } from '@/utils/cn'
-import { ref } from 'vue'
+import { nextTick, ref, useTemplateRef, type HTMLAttributes } from 'vue'
 import { ChevronDown } from '@lucide/vue'
-import type { HTMLAttributes, Component } from 'vue'
+import { cn } from '@/utils/cn'
 
 interface DropdownMenuProps {
-    text: string
-    variant?: DropdownTriggerVariants['variant']
-    layout?: DropdownPanelVariants['layout']
+    variant?: DropdownMenuVariants['variant']
     hideOnClick?: boolean
-    textColor?: string
-    iconOnly?: boolean
     hideChevron?: boolean
-    icon?: Component
-    iconSize?: number
-    iconColor?: string
-    iconStrokeWidth?: number
     disabled?: boolean
     class?: HTMLAttributes['class']
     openClass?: HTMLAttributes['class']
-    menuTitle?: string | [string, string]
+    menuTitle?: string
 }
 
 const props = withDefaults(defineProps<DropdownMenuProps>(), {
-    iconOnly: false,
-    hideChevron: false,
     hideOnClick: true,
-    iconSize: 24,
-    iconColor: 'currentColor',
-    iconStrokeWidth: 1.5,
+    hideChevron: false,
     disabled: false,
 })
+
+defineSlots<{
+    // Trigger content: icon, label, ... For icon-only triggers add a `sr-only` label.
+    trigger(): unknown
+    // Menu items, expected to be `<li>` elements.
+    default(): unknown
+}>()
 
 // 17.5 rem because I have max-h-70 on menu div
 const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
 const MENU_MAX_HEIGHT = 17.5 * rem
-const MENU_MAX_WIDTH = props.layout === 'columns' ? 24 * rem : 16 * rem
+const MENU_MAX_WIDTH = 16 * rem
 
-const isOpen = ref<boolean>(false)
-const opensDownward = ref<boolean>(true)
-const opensRight = ref<boolean>(true)
-const trigger = ref<HTMLButtonElement | null>(null)
+const isOpen = ref(false)
+const opensDownward = ref(true)
+const opensRight = ref(true)
+const trigger = useTemplateRef<HTMLButtonElement>('trigger')
+const menu = useTemplateRef<HTMLDivElement>('menu')
 
-function toggleDropdown() {
+function getItems(): HTMLLIElement[] {
+    return Array.from(menu.value?.querySelectorAll('li') ?? [])
+}
+
+// Focuses the item at `index` (wraps around). If the item contains its own control
+// (button, input, ...), focus goes to that control so it keeps its native behavior.
+function focusItem(index: number): void {
+    const items = getItems()
+    if (items.length === 0) return
+
+    const item = items[(index + items.length) % items.length]!
+    const control = item.querySelector<HTMLElement>('button, input, select, textarea, a[href]')
+
+    if (control) {
+        control.focus()
+    } else {
+        item.tabIndex = -1
+        item.focus()
+    }
+}
+
+async function open(focus?: 'first' | 'last'): Promise<void> {
+    if (!trigger.value) return
+
+    const rect = trigger.value.getBoundingClientRect()
+    opensDownward.value = window.innerHeight - rect.bottom > MENU_MAX_HEIGHT
+    opensRight.value = window.innerWidth - rect.right > MENU_MAX_WIDTH
+    isOpen.value = true
+
+    if (!focus) return
+    await nextTick()
+    focusItem(focus === 'first' ? 0 : -1)
+}
+
+function close(): void {
+    // Focus inside the menu would be lost when the menu unmounts, so hand it back to the trigger.
+    const hadFocus = menu.value?.contains(document.activeElement) ?? false
+    isOpen.value = false
+    if (hadFocus) trigger.value?.focus()
+}
+
+function onTriggerClick(event: MouseEvent): void {
     if (isOpen.value) {
+        close()
+        return
+    }
+
+    // `detail === 0` means the click came from the keyboard (Enter / Space), not the mouse.
+    open(event.detail === 0 ? 'first' : undefined)
+}
+
+function onMenuClick(): void {
+    if (props.hideOnClick) close()
+}
+
+function onKeydown(event: KeyboardEvent): void {
+    const target = event.target as HTMLElement
+
+    if (!isOpen.value) {
+        if (target === trigger.value && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+            event.preventDefault()
+            open(event.key === 'ArrowDown' ? 'first' : 'last')
+        }
+        return
+    }
+
+    if (event.key === 'Escape') {
+        // Don't let a surrounding modal close as well.
+        event.stopPropagation()
+        trigger.value?.focus()
+        close()
+        return
+    }
+
+    if (event.key === 'Tab') {
+        // Let the browser move focus to the next element, just close the menu behind it.
         isOpen.value = false
         return
     }
 
-    if (!trigger.value) return
+    // Form fields inside items (e.g. a date input) use arrows and Enter themselves.
+    if (target.matches('input, select, textarea')) return
 
-    const rect = trigger.value.getBoundingClientRect()
-    const spaceBelow = window.innerHeight - rect.bottom
-    const spaceRight = window.innerWidth - rect.right
+    const items = getItems()
+    const current = items.findIndex((item) => item.contains(document.activeElement))
 
-    if (spaceBelow <= MENU_MAX_HEIGHT) opensDownward.value = false
-    if (spaceRight <= MENU_MAX_WIDTH) opensRight.value = false
-
-    isOpen.value = !isOpen.value
+    switch (event.key) {
+        case 'ArrowDown':
+            event.preventDefault()
+            focusItem(current + 1)
+            break
+        case 'ArrowUp':
+            event.preventDefault()
+            focusItem(current === -1 ? -1 : current - 1)
+            break
+        case 'Home':
+            event.preventDefault()
+            focusItem(0)
+            break
+        case 'End':
+            event.preventDefault()
+            focusItem(-1)
+            break
+        case 'Enter':
+        case ' ':
+            // Plain `<li>` items have no native activation, so trigger their click handler.
+            if (target instanceof HTMLLIElement) {
+                event.preventDefault()
+                target.click()
+            }
+            break
+    }
 }
 </script>
 
 <template>
-    <div class="relative inline-block">
+    <div class="relative inline-block" @keydown="onKeydown">
         <button
             ref="trigger"
-            :aria-label="props.iconOnly ? props.text : undefined"
+            type="button"
+            aria-haspopup="true"
             :aria-expanded="isOpen"
             :disabled="props.disabled"
-            :class="cn(
-                dropdownTriggerVariants({ variant: props.variant }),
-                props.class,
-                isOpen && props.openClass
-            )"
-            type="button"
-            @click="toggleDropdown"
+            :class="
+                cn(
+                    dropdownMenuVariants({ variant: props.variant }),
+                    props.class,
+                    // Caller's open-state classes go last so they win over `class` while open.
+                    isOpen && props.openClass,
+                )
+            "
+            @click="onTriggerClick"
         >
-            <component
-                v-if="props.icon"
-                :is="props.icon"
-                :size="props.iconSize"
-                :color="props.iconColor"
-                :stroke-width="props.iconStrokeWidth"
-                class="shrink-0"
-                aria-hidden="true"
-            />
-
-            <span
-                v-if="!props.iconOnly"
-                class="min-w-0 truncate"
-                :style="{ color: props.textColor }"
-            >
-                {{ props.text }}
-            </span>
+            <slot name="trigger" />
 
             <ChevronDown
                 v-if="!props.hideChevron"
-                :size="props.iconSize"
-                :color="props.iconColor && props.iconColor"
-                :stroke-width="props.iconStrokeWidth"
+                :size="24"
+                :stroke-width="1.5"
                 class="ml-auto shrink-0"
                 :class="{ 'rotate-180': isOpen }"
                 aria-hidden="true"
@@ -149,50 +204,34 @@ function toggleDropdown() {
         </button>
 
         <div
-            id="dropdown-overlay"
             v-if="isOpen"
             class="fixed inset-0 z-40"
             aria-hidden="true"
-            @click="isOpen = false"
+            @click="close"
         ></div>
 
         <div
             v-if="isOpen"
             ref="menu"
-            :class="cn(
-                dropdownPanelVariants({ layout: props.layout }),
+            class="
+                absolute z-50 w-max min-w-full max-w-[calc(100vw-2rem)] max-h-70 overflow-y-auto p-1
+                rounded-lg border border-border-default bg-surface-raised shadow-lg shadow-black/25
+                text-base text-foreground-primary
+                [&_li]:rounded-md [&_li]:px-2 [&_li]:py-1.5 [&_li]:wrap-break-word [&_li]:outline-none
+                [&_li:hover]:bg-surface-raised-hover [&_li:focus-within]:bg-surface-raised-hover
+            "
+            :class="[
                 opensDownward ? 'top-full mt-1' : 'bottom-full mb-1',
                 opensRight ? 'left-0' : 'right-0',
-            )"
-            @click="props.hideOnClick ? isOpen = false : undefined"
+            ]"
+            @click="onMenuClick"
         >
-            <div v-if="props.layout === 'columns'" class="grid grid-flow-col auto-cols-fr gap-2">
-                <div class="min-w-0">
-                    <h3 v-if="props.menuTitle" class="px-2 pb-1 text-sm text-foreground-muted">
-                        {{ props.menuTitle[0] }}
-                    </h3>
-                    <ul class="flex flex-col gap-1 list-none">
-                        <slot name="first" />
-                    </ul>
-                </div>
-                <div v-if="$slots.second" class="min-w-0">
-                    <h3 v-if="props.menuTitle" class="px-2 pb-1 text-sm text-foreground-muted">
-                        {{ props.menuTitle[1] }}
-                    </h3>
-                    <ul class="flex flex-col gap-1 list-none">
-                        <slot name="second" />
-                    </ul>
-                </div>
-            </div>
-
-            <template v-else>
-                <h3 v-if="props.menuTitle" class="px-2 pb-1 text-sm text-foreground-muted">
-                    {{ props.menuTitle }}
-                </h3>
-                <ul class="flex flex-col gap-1 list-none">
-                    <slot />
-                </ul>
-            </template>
+            <h3 v-if="props.menuTitle" class="px-2 pb-1 text-sm text-foreground-muted">
+                {{ props.menuTitle }}
+            </h3>
+            <ul class="flex flex-col gap-1 list-none">
+                <slot />
+            </ul>
         </div>
     </div>
 </template>
