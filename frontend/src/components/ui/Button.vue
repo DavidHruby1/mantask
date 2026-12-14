@@ -9,8 +9,6 @@ export const buttonVariants = cva(
     {
         variants: {
             variant: {
-                // Background, border, shadow, color and transition come from `.btn-glass` below.
-                // Tailwind only adds what that class does not set.
                 glass: [
                     'btn-glass rounded-full',
                     '[--btn-shadow:0_4px_18px_2px_rgba(0,0,0,0.08)]',

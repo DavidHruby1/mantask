@@ -16,14 +16,12 @@ export const inputVariants = cva(
                     'focus-visible:border-border-focus focus-visible:bg-surface-field-focus',
                     'focus-visible:placeholder:text-foreground-placeholder-focus',
                 ],
-                // Title-like input. Ignores `size`, its typography is fixed.
                 transparent: [
                     'border-b-3 border-transparent px-0 py-1',
                     'text-3xl font-semibold text-foreground-primary',
                     'focus-visible:border-border-underline',
                 ],
             },
-            // Size classes depend on the variant, so they live in `compoundVariants` below.
             size: {
                 sm: null,
                 md: null,
@@ -93,7 +91,6 @@ function togglePasswordVisibility(): void {
             :class="
                 cn(
                     inputVariants({ variant: props.variant, size: props.size }),
-                    // State, not a variant: room for the password toggle button.
                     props.type === 'password' && 'pr-10',
                     props.class,
                 )

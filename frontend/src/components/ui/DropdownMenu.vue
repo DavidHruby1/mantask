@@ -41,9 +41,7 @@ const props = withDefaults(defineProps<DropdownMenuProps>(), {
 })
 
 defineSlots<{
-    // Trigger content: icon, label, ... For icon-only triggers add a `sr-only` label.
     trigger(): unknown
-    // Menu items, expected to be `<li>` elements.
     default(): unknown
 }>()
 
@@ -62,8 +60,6 @@ function getItems(): HTMLLIElement[] {
     return Array.from(menu.value?.querySelectorAll('li') ?? [])
 }
 
-// Focuses the item at `index` (wraps around). If the item contains its own control
-// (button, input, ...), focus goes to that control so it keeps its native behavior.
 function focusItem(index: number): void {
     const items = getItems()
     if (items.length === 0) return
@@ -93,7 +89,6 @@ async function open(focus?: 'first' | 'last'): Promise<void> {
 }
 
 function close(): void {
-    // Focus inside the menu would be lost when the menu unmounts, so hand it back to the trigger.
     const hadFocus = menu.value?.contains(document.activeElement) ?? false
     isOpen.value = false
     if (hadFocus) trigger.value?.focus()
@@ -105,7 +100,6 @@ function onTriggerClick(event: MouseEvent): void {
         return
     }
 
-    // `detail === 0` means the click came from the keyboard (Enter / Space), not the mouse.
     open(event.detail === 0 ? 'first' : undefined)
 }
 
@@ -125,7 +119,6 @@ function onKeydown(event: KeyboardEvent): void {
     }
 
     if (event.key === 'Escape') {
-        // Don't let a surrounding modal close as well.
         event.stopPropagation()
         trigger.value?.focus()
         close()
@@ -133,12 +126,10 @@ function onKeydown(event: KeyboardEvent): void {
     }
 
     if (event.key === 'Tab') {
-        // Let the browser move focus to the next element, just close the menu behind it.
         isOpen.value = false
         return
     }
 
-    // Form fields inside items (e.g. a date input) use arrows and Enter themselves.
     if (target.matches('input, select, textarea')) return
 
     const items = getItems()
@@ -163,7 +154,6 @@ function onKeydown(event: KeyboardEvent): void {
             break
         case 'Enter':
         case ' ':
-            // Plain `<li>` items have no native activation, so trigger their click handler.
             if (target instanceof HTMLLIElement) {
                 event.preventDefault()
                 target.click()
@@ -185,7 +175,6 @@ function onKeydown(event: KeyboardEvent): void {
                 cn(
                     dropdownMenuVariants({ variant: props.variant }),
                     props.class,
-                    // Caller's open-state classes go last so they win over `class` while open.
                     isOpen && props.openClass,
                 )
             "
