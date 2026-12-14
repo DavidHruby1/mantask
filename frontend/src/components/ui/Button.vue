@@ -1,11 +1,55 @@
+<script lang="ts">
+import { cva, type VariantProps } from 'class-variance-authority'
+
+export const buttonVariants = cva(
+    [
+        'inline-flex w-full cursor-pointer items-center justify-center font-medium',
+        'disabled:pointer-events-none disabled:opacity-50',
+    ],
+    {
+        variants: {
+            variant: {
+                glass: [
+                    'btn-glass rounded-full',
+                    '[--btn-shadow:0_4px_18px_2px_rgba(0,0,0,0.08)]',
+                    'hover:[--btn-shadow:0_8px_28px_rgba(0,0,0,0.06)]',
+                ],
+                ghost: [
+                    'gap-3 rounded-full border border-border-subtle bg-white/3 text-white/58',
+                    'shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] backdrop-blur-[18px] backdrop-saturate-140',
+                    'hover:border-border-hover hover:bg-white/6',
+                    'hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_0_0_1px_rgba(255,255,255,0.02)]',
+                    'active:scale-99',
+                    'transition-[background,border-color,color,box-shadow] duration-250',
+                ],
+                transparent: [
+                    'rounded-lg hover:bg-surface-highlight hover:text-foreground-primary',
+                    'transition-colors duration-150',
+                ],
+            },
+            size: {
+                sm: 'h-8 px-3 text-sm',
+                md: 'h-10 px-4 text-base',
+                lg: 'h-12 px-6 text-lg',
+            },
+        },
+        defaultVariants: {
+            variant: 'glass',
+            size: 'md',
+        },
+    },
+)
+
+export type ButtonVariants = VariantProps<typeof buttonVariants>
+</script>
+
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue'
-import { cva } from 'class-variance-authority'
 import { cn } from '@/utils/cn'
 
 interface ButtonProps {
-    variant?: 'glass' | 'ghost' | 'transparent'
-    size?: 'sm' | 'md' | 'lg'
+    variant?: ButtonVariants['variant']
+    size?: ButtonVariants['size']
     class?: HTMLAttributes['class']
     type?: 'button' | 'submit' | 'reset'
     disabled?: boolean
@@ -15,43 +59,13 @@ const props = withDefaults(defineProps<ButtonProps>(), {
     type: 'button',
     disabled: false,
 })
-
-const buttonVariants = cva(
-    `inline-flex items-center justify-center
-    rounded-lg font-medium
-    transition-all duration-150
-    disabled:pointer-events-none disabled:opacity-50`,
-    {
-        variants: {
-            variant: {
-                glass: 'btn-glass rounded-full [--btn-shadow:0_4px_18px_2px_rgba(0,0,0,0.08)] hover:[--btn-shadow:0_8px_28px_rgba(0,0,0,0.06)]',
-                ghost: `btn-ghost cursor-pointer rounded-full gap-3 border border-border-subtle bg-white/5 text-foreground-muted shadow-none
-                    hover:border-border-hover hover:bg-white/10 hover:text-foreground-primary`,
-                transparent: `cursor-pointer rounded-lg bg-transparent text-inherit shadow-none
-                    hover:bg-surface-highlight hover:text-foreground-primary`,
-            },
-            size: {
-                sm: 'w-full h-8 px-3 text-sm',
-                md: 'w-full h-10 px-4 text-base',
-                lg: 'w-full h-12 px-6 text-lg',
-            },
-        },
-        defaultVariants: {
-            variant: 'glass',
-            size: 'md',
-        },
-    },
-)
 </script>
 
 <template>
     <button
         :class="
             cn(
-                buttonVariants({
-                    variant: props.variant,
-                    size: props.size,
-                }),
+                buttonVariants({ variant: props.variant, size: props.size }),
                 props.class,
             )
         "
@@ -172,29 +186,5 @@ const buttonVariants = cva(
 .btn-glass:active::after {
     opacity: 0.4;
     background: radial-gradient(circle at 50% 50%, rgba(200, 220, 255, 0.12) 0%, transparent 70%);
-}
-
-.btn-ghost {
-    background: rgba(255, 255, 255, 0.03);
-    color: rgba(255, 255, 255, 0.58);
-    -webkit-backdrop-filter: blur(18px) saturate(140%);
-    backdrop-filter: blur(18px) saturate(140%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
-    transition:
-        background 0.25s ease,
-        border-color 0.25s ease,
-        color 0.25s ease,
-        box-shadow 0.25s ease;
-}
-
-.btn-ghost:hover {
-    background: rgba(255, 255, 255, 0.06);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.05),
-        0 0 0 1px rgba(255, 255, 255, 0.02);
-}
-
-.btn-ghost:active {
-    transform: scale(0.99);
 }
 </style>

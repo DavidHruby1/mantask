@@ -181,13 +181,15 @@ watch(selectedTeamId, async (teamId) => {
                         />
                     </div>
 
-                    <DropdownMenu
-                        text="Sort"
-                        :icon="ListSortDescending"
-                        :icon-only="true"
-                        :icon-stroke-width="2"
-                        :hide-chevron="true"
-                    >
+                    <DropdownMenu :hide-chevron="true">
+                        <template #trigger>
+                            <ListSortDescending
+                                :stroke-width="2"
+                                class="shrink-0"
+                                aria-hidden="true"
+                            />
+                            <span class="sr-only">Sort</span>
+                        </template>
                         <li
                             v-for="option in sortOptions"
                             :key="option.value"

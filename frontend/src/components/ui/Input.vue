@@ -1,12 +1,56 @@
+<script lang="ts">
+import { cva, type VariantProps } from 'class-variance-authority'
+
+export const inputVariants = cva(
+    [
+        'w-full outline-none placeholder:text-foreground-placeholder',
+        'disabled:pointer-events-none disabled:opacity-50',
+        'transition-[border-color,background] duration-100 ease-in-out',
+    ],
+    {
+        variants: {
+            variant: {
+                filled: [
+                    'rounded-lg border border-border-default bg-surface-field',
+                    'font-normal text-foreground-secondary',
+                    'focus-visible:border-border-focus focus-visible:bg-surface-field-focus',
+                    'focus-visible:placeholder:text-foreground-placeholder-focus',
+                ],
+                transparent: [
+                    'border-b-3 border-transparent px-0 py-1',
+                    'text-3xl font-semibold text-foreground-primary',
+                    'focus-visible:border-border-underline',
+                ],
+            },
+            size: {
+                sm: null,
+                md: null,
+                lg: null,
+            },
+        },
+        compoundVariants: [
+            { variant: 'filled', size: 'sm', class: 'px-2.5 py-2 text-sm' },
+            { variant: 'filled', size: 'md', class: 'px-3 py-2.5 text-base' },
+            { variant: 'filled', size: 'lg', class: 'px-4 py-3 text-lg' },
+        ],
+        defaultVariants: {
+            variant: 'filled',
+            size: 'md',
+        },
+    },
+)
+
+export type InputVariants = VariantProps<typeof inputVariants>
+</script>
+
 <script setup lang="ts">
 import { ref, useTemplateRef, type HTMLAttributes } from 'vue'
-import { cva } from 'class-variance-authority'
 import { Eye, EyeOff } from '@lucide/vue'
 import { cn } from '@/utils/cn'
 
 interface InputProps {
-    variant?: 'default' | 'transparent'
-    size?: 'sm' | 'md' | 'lg'
+    variant?: InputVariants['variant']
+    size?: InputVariants['size']
     class?: HTMLAttributes['class']
     type?: 'text' | 'number' | 'email' | 'password'
     placeholder?: string
@@ -28,47 +72,6 @@ const props = withDefaults(defineProps<InputProps>(), {
 
 const inputModel = defineModel<string>()
 
-const inputVariants = cva(
-    `w-full font-normal placeholder:font-normal
-    disabled:pointer-events-none disabled:opacity-50
-    transition-[border-color,background] duration-100 ease-in-out
-    `,
-    {
-        variants: {
-            // `size` must stay before `variant`: later classes win in cn(), so `transparent`
-            // can override the horizontal padding coming from the size.
-            size: {
-                sm: 'px-2.5 py-2 text-sm',
-                md: 'px-3 py-2.5 text-base',
-                lg: 'px-4 py-3 text-lg',
-            },
-            variant: {
-                default: `
-                    bg-surface-field text-foreground-secondary outline-none
-                    border-1 border-border-default rounded-lg
-                    placeholder:text-foreground-placeholder
-                    focus-visible:bg-surface-field-focus focus-visible:border-border-focus
-                    focus-visible:placeholder:text-foreground-placeholder-focus
-                `,
-                transparent: `
-                    px-0 py-1 text-3xl font-semibold text-foreground-primary outline-none
-                    rounded-none border-0 border-b-3 border-transparent
-                    placeholder:text-foreground-placeholder placeholder:font-semibold
-                    focus-visible:border-border-underline
-                `,
-            },
-            hasPasswordToggle: {
-                true: 'pr-10',
-                false: null,
-            },
-        },
-        defaultVariants: {
-            size: 'md',
-            variant: 'default',
-        },
-    },
-)
-
 const inputType = ref(props.type)
 const isPasswordVisible = ref(false)
 
@@ -87,11 +90,8 @@ function togglePasswordVisibility(): void {
             :type="inputType"
             :class="
                 cn(
-                    inputVariants({
-                        variant: props.variant,
-                        size: props.size,
-                        hasPasswordToggle: props.type === 'password',
-                    }),
+                    inputVariants({ variant: props.variant, size: props.size }),
+                    props.type === 'password' && 'pr-10',
                     props.class,
                 )
             "
